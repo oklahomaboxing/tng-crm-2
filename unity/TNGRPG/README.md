@@ -40,3 +40,15 @@ Do not route Unity builds through user-upload directories or external iframe hos
 Fighters need a valid Humanoid Avatar and Animator Controller with integer `ActionId` and trigger `Perform`. Action IDs, in order: jab, cross, lead hook, rear hook, uppercut, body, block, slip, counter, forward, backward, circle. Use actual reviewed boxing clips; an uppercut must follow an upward bent-arm arc, not a reskinned straight punch. Root motion is disabled because the server's distance state controls positioning. Prefabs should face local +Z with feet at Y=0, using meters. The sample rendering adapter handles the arena; replacing every web scene and adding full Unity character customization are follow-up rendering work.
 
 The project is render-pipeline neutral. Use the render pipeline/AI package versions supported by the actual Unity 6.6 installation, and author materials accordingly. The bundled packages deliberately do not guess URP or Unity AI versions. A fresh URP template may import `Assets/TngRpg` if you prefer that starting point.
+
+## Build on your Desktop after importing graphics
+
+Close this project in the Editor, then run in PowerShell from this folder:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\Build-WebGL.ps1
+```
+
+The script locates Unity 6.6, matches the installed patch, runs the batch WebGL build with graphics validation, and creates a timestamped ZIP on your Desktop only after a successful build. Read `Builds/unity-webgl-build.log` if it fails. It cannot supply missing Unity AI assets, install a license, or resolve arbitrary Editor errors automatically.
+
+For local frontend integration, add `-CopyToFrontend`; this copies the successful WebGL output to the extracted repository's `frontend/public/rpg-unity` folder. Set `VITE_RPG_UNITY_URL=/rpg-unity/index.html` in the frontend build environment. Copying files is not a production deployment. Unity Editor compilation and this PowerShell command require verification on the user's Windows installation; they were not executed in the cloud workspace.

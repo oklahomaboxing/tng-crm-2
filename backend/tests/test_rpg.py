@@ -117,3 +117,18 @@ class RPGCombatEdgeTests(unittest.TestCase):
   with patch('app.rpg.engine.ai_action',return_value='block'):
    for _ in range(32):game.turn(f,'block')
   self.assertEqual(f['status'],'completed');self.assertEqual(f['method'],'Decision');self.assertTrue(all(len(card)==4 for card in f['judges']))
+
+class RPGConcurrencyTests(unittest.TestCase):
+ setUp=RPGApiTests.setUp
+ tearDown=RPGApiTests.tearDown
+ headers=RPGApiTests.headers
+ register=RPGApiTests.register
+ character=RPGApiTests.character
+ def test_simultaneous_commands_do_not_duplicate_progress(self):
+  from concurrent.futures import ThreadPoolExecutor
+  h=self.register();state=self.character(h);version=state['fighter']['version']
+  payload={'version':version,'request_id':str(uuid4()),'choice':'heavy_bag'}
+  def submit(_):return self.client.post('/api/rpg/commands/train',headers=h,json=payload)
+  with ThreadPoolExecutor(max_workers=2)as pool:responses=list(pool.map(submit,range(2)))
+  self.assertTrue(any(r.status_code==200 for r in responses));self.assertTrue(all(r.status_code in(200,409)for r in responses),[r.text for r in responses])
+  saved=self.client.get('/api/rpg/me',headers=h).json()['fighter'];self.assertEqual(saved['training_count'],1);self.assertEqual(saved['energy'],80);self.assertEqual(saved['version'],version+1)

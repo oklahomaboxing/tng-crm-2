@@ -4,7 +4,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "prebuild": "node scripts/render-ticket-policies.mjs",
-    "postbuild": "node scripts/render-venue-booking.mjs"
+    "postbuild": "node scripts/render-venue-booking.mjs && node scripts/render-rpg.mjs"
   },
   "dependencies": {
     "@emotion/react": "^11.14.0",

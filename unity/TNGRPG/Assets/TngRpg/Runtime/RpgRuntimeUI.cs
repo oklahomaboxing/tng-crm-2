@@ -28,17 +28,17 @@ namespace Tng.Rpg {
             world.ShowEnvironment("TrainingGym");
         }
         Text MakeText(string value,int size,float height) {
-            var go=new GameObject("Label",typeof(RectTransform),typeof(Text),typeof(LayoutElement));go.transform.SetParent(panel,false);var text=go.GetComponent<Text>();text.font=font;text.fontSize=size;text.text=value;text.color=Color.white;text.horizontalOverflow=HorizontalWrapMode.Wrap;text.verticalOverflow=VerticalWrapMode.Truncate;go.GetComponent<LayoutElement>().preferredHeight=height;go.GetComponent<LayoutElement>().minHeight=height;return text;
+            var go=new GameObject("Label",typeof(RectTransform),typeof(Text),typeof(LayoutElement));go.transform.SetParent(panel,false);var text=go.GetComponent<Text>();text.font=font;text.supportRichText=false;text.fontSize=size;text.text=value;text.color=Color.white;text.horizontalOverflow=HorizontalWrapMode.Wrap;text.verticalOverflow=VerticalWrapMode.Truncate;go.GetComponent<LayoutElement>().preferredHeight=height;go.GetComponent<LayoutElement>().minHeight=height;return text;
         }
         InputField MakeInput(string hint,bool secret) {
             var go=new GameObject(hint,typeof(RectTransform),typeof(Image),typeof(InputField),typeof(LayoutElement));go.transform.SetParent(panel,false);go.GetComponent<Image>().color=new Color(.15f,.17f,.22f);go.GetComponent<LayoutElement>().preferredHeight=38;go.GetComponent<LayoutElement>().minHeight=38;
             var textGo=new GameObject("Input text",typeof(RectTransform),typeof(Text));textGo.transform.SetParent(go.transform,false);var rect=textGo.GetComponent<RectTransform>();rect.anchorMin=Vector2.zero;rect.anchorMax=Vector2.one;rect.offsetMin=new Vector2(8,4);rect.offsetMax=new Vector2(-8,-4);
-            var text=textGo.GetComponent<Text>();text.font=font;text.fontSize=14;text.color=Color.white;var field=go.GetComponent<InputField>();field.textComponent=text;field.characterLimit=secret?128:24;if(secret)field.contentType=InputField.ContentType.Password;return field;
+            var text=textGo.GetComponent<Text>();text.font=font;text.supportRichText=false;text.fontSize=14;text.color=Color.white;var field=go.GetComponent<InputField>();field.textComponent=text;field.characterLimit=secret?128:24;if(secret)field.contentType=InputField.ContentType.Password;return field;
         }
         void MakeButton(string label,UnityEngine.Events.UnityAction action) {
             var go=new GameObject(label,typeof(RectTransform),typeof(Image),typeof(Button),typeof(LayoutElement));go.transform.SetParent(panel,false);go.GetComponent<Image>().color=new Color(.55f,.08f,.18f);go.GetComponent<LayoutElement>().preferredHeight=33;go.GetComponent<LayoutElement>().minHeight=33;
             var textGo=new GameObject("Label",typeof(RectTransform),typeof(Text));textGo.transform.SetParent(go.transform,false);var rect=textGo.GetComponent<RectTransform>();rect.anchorMin=Vector2.zero;rect.anchorMax=Vector2.one;rect.offsetMin=Vector2.zero;rect.offsetMax=Vector2.zero;
-            var text=textGo.GetComponent<Text>();text.font=font;text.fontSize=12;text.color=Color.white;text.text=label;text.alignment=TextAnchor.MiddleCenter;go.GetComponent<Button>().onClick.AddListener(()=>{if(!client.Busy)action();});
+            var text=textGo.GetComponent<Text>();text.font=font;text.supportRichText=false;text.fontSize=12;text.color=Color.white;text.text=label;text.alignment=TextAnchor.MiddleCenter;go.GetComponent<Button>().onClick.AddListener(()=>{if(!client.Busy)action();});
         }
         void Changed(JObject data) {
             // Rebuild dynamic controls while keeping the authored 3D environment separate.

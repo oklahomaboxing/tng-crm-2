@@ -1,6 +1,6 @@
 # TNG RPG: Earned Not Given — source snapshot
 
-This branch contains the working browser RPG MVP and a Unity 6.6 connection project. It is source code, not a packaged desktop installation or a compiled Unity game. The RPG/Unity changes on this branch have not been deployed to TNGOS production.
+This branch contains the working browser RPG MVP and a Unity 6.6 connection project. It is source code, not a packaged desktop installation or a compiled Unity game. The browser RPG is a deployable single-player release. Production deployment is verified separately; Unity graphics remain gated until actual assets and an Editor build are available.
 
 ## Download and open
 
@@ -27,6 +27,8 @@ Use `RPG_ENABLED=0` to disable public game routes and `RPG_REGISTRATION_ENABLED=
 
 ## Validation completed so far
 
-The isolated backend RPG/stabilization suite passed 34 tests, and a live local browser test completed registration → character → training → mission → purchase/equip → reload → full bout → saved result/reload. Desktop and 390px mobile layouts were checked without horizontal document overflow. Existing training/combat graphics in the React client are original 2D SVG/CSS; they are not Unity AI output. The Unity host bridge has automated origin/frame/token-scope tests. See source tests for the current suite; a Unity Editor build and production RPG deployment are not represented as completed.
+The isolated backend RPG/stabilization suite passed 35 tests, and a live local browser test completed registration → character → training → mission → purchase/equip → reload → full bout → saved result/reload. Desktop and 390px mobile layouts were checked without horizontal document overflow. Existing training/combat graphics in the React client are original 2D SVG/CSS; they are not Unity AI output. The Unity host bridge has automated origin/frame/token-scope tests. See source tests for the current suite; a Unity Editor build and production RPG deployment are not represented as completed.
 
 Local Python tests: `PYTHONPATH=backend:backend/tests backend/venv/bin/python -m unittest test_rpg test_stabilization` (Windows: set PYTHONPATH and use your own virtual environment). Frontend: `node --test frontend/tests/*.test.mjs` and `npm --prefix frontend run build`. Follow the existing repository README for local backend/frontend setup; use a new development database and keep live-provider workers disabled in test environments.
+
+See `docs/rpg/BUILD_AND_OPERATIONS.md` for the API boundaries, flags, migrations, testing and the Unity 6.6 build handoff.

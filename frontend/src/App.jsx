@@ -146,7 +146,7 @@ function PaymentMessage({ status }) {
 }
 
 function RootEntry() {
-  if (/^\/rpg\/?$/.test(window.location.pathname)||window.location.hash==='#/rpg') return <TngRpg/>;
+  if (/^\/rpg(?:\/index\.html)?\/?$/.test(window.location.pathname)||window.location.hash==='#/rpg') return <TngRpg/>;
   if (/^\/officials\/respond\/?$/.test(window.location.pathname)) return <PublicOfficialAvailability/>;
   if (/^\/venue\/quote\/?$/.test(window.location.pathname)) return <PublicVenueQuote/>;
   if (/^\/venue\/book\/?$/.test(window.location.pathname)||window.location.hash==='#/venue-booking') return <PublicVenueBooking/>;

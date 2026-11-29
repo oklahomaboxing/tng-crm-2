@@ -3,7 +3,7 @@ $ErrorActionPreference = 'Stop'
 if (-not $UnityEditorPath) {
   $editors = @(Get-ChildItem "$env:ProgramFiles\Unity\Hub\Editor\6000.6.*\Editor\Unity.exe" -ErrorAction SilentlyContinue)
   if ($editors.Count -eq 0) { throw 'Unity 6.6 was not found in the usual Hub folder. Run again with -UnityEditorPath pointing to your Unity.exe.' }
-  $UnityEditorPath = ($editors | Sort-Object FullName -Descending | Select-Object -First 1).FullName
+  $UnityEditorPath = ($editors | Sort-Object { [version]($_.Directory.Parent.Name -replace '[abfp]\d+$','') } -Descending | Select-Object -First 1).FullName
 }
 if (-not (Test-Path $UnityEditorPath -PathType Leaf)) { throw 'Unity.exe path does not exist.' }
 $editorFolder = Split-Path (Split-Path $UnityEditorPath -Parent) -Parent
