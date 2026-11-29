@@ -9,6 +9,7 @@ export const ROLE_MENUS = {
     "TNGTrainer",
     "TNG Boxing Game",
     "TNG NeuroLab",
+    "TNG RPG",
     "Promoter",
     "Amateur Matchmaker",
     "Announcer & DJ",
@@ -81,6 +82,7 @@ export const ROLE_MENUS = {
 export const WORKSPACE_GROUPS = [
   { id: 'home', label: 'HOME', description: 'Daily overview and work that needs attention.', accent: '#88b8cf', pages: ['Dashboard', 'System Overview', 'Investor Portal', 'Sponsor Portal', 'Concessions Portal'] },
   { id: 'gym', label: 'GYM & MEMBERS', description: 'Profiles, check-in, renewals and training.', accent: '#34b6b0', pages: ['Members', 'Member Check-In', 'Check-In Kiosk', 'Renewal Reminders', 'TNGTrainer', 'TNG Boxing Game'] },
+  { id: 'games', label: 'TNG RPG', description: 'Earned Not Given: isolated fictional game accounts, content and moderation.', accent: '#e52a47', pages: ['TNG RPG'] },
   { id: 'research', label: 'TNG NEUROLAB', description: 'Admin-only simulated neural signal research, sessions and virtual controls.', accent: '#66d5c4', pages: ['TNG NeuroLab'] },
   { id: 'boxing', label: 'TNG PROMOTIONS', description: 'Fighters, matchmaking, fight cards, contracts and entry.', accent: '#e43852', pages: ['Announcer & DJ', 'Amateur Matchmaker', 'TNG BOXING EVENTS', 'Fight Recap', 'USA Boxing Officials', 'Oklahoma Boxing Clubs', 'Club Inbox', 'Officials Inbox', 'Promoter', 'Event Check-In', 'Fight Calendar', 'Fighter Portal Videos', 'Manager Portal'] },
   { id: 'operations', label: 'FACILITY MANAGEMENT', description: 'Facility bookings, venue messages and event concessions.', accent: '#487e93', pages: ['Venue & Event Bookings', 'Venue Inbox', 'Chef & Concessions'] },
@@ -89,6 +91,7 @@ export const WORKSPACE_GROUPS = [
   { id: 'admin', label: 'ADMINISTRATION', description: 'Connections, account security, users and contact cleanup.', accent: '#7896b3', pages: ['Investor Center', 'Clover', 'Duplicate Review', 'User Management', 'Security Center'] },
 ];
 export const WORKSPACE_HINTS = {
+ 'TNG RPG':'Earned Not Given boxing role playing game RPG career training combat virtual credits character missions game accounts admin moderation',
  'TNG NeuroLab':'Admin neuroscience research simulated EEG brain waves frequency bands artifacts signal processing sessions virtual control sandbox privacy',
  'Oklahoma Boxing Clubs':'Oklahoma boxing gyms clubs coaches contact person phone email directory',
  'USA Boxing Officials':'Oklahoma LBC 27 USA Boxing official contacts work texts SMS permission messages conversations',

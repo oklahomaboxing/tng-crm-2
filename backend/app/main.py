@@ -32,6 +32,7 @@ import base64, io, qrcode
 from openai import OpenAI
 import resend
 import json
+from app.rpg.routes import router as rpg_router, admin_router as rpg_admin_router
 from app.ai import router as ai_router
 import requests
 import uuid
@@ -381,6 +382,8 @@ def health():
     return {"status": "ok", "release": "tngos-2026.10.28"}
 
 
+app.include_router(rpg_router)
+app.include_router(rpg_admin_router)
 app.include_router(operations_router)
 app.include_router(device_sessions_router)
 
@@ -408,7 +411,7 @@ app.include_router(build_security_router())
 @app.middleware("http")
 async def protect_auth_responses(request: Request, call_next):
     response = await call_next(request)
-    if request.url.path.startswith('/api/auth/') or request.url.path in {'/api/login', '/api/clover-pos/login'}:
+    if request.url.path.startswith('/api/rpg') or request.url.path.startswith('/api/auth/') or request.url.path in {'/api/login', '/api/clover-pos/login'}:
         response.headers['Cache-Control'] = 'no-store'
         response.headers['Pragma'] = 'no-cache'
     return response

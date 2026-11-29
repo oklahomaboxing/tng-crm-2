@@ -29,6 +29,8 @@ const OklahomaBoxingClubs=lazy(()=>import('./pages/OklahomaBoxingClubs'));
 const USABoxingOfficials=lazy(()=>import('./pages/USABoxingOfficials'));
 const FightRecap=lazy(()=>import('./pages/FightRecap'));
 const ShowControl=lazy(()=>import('./pages/ShowControl'));
+const TngRpg=lazy(()=>import('./pages/TngRpg.jsx'));
+const TngRpgAdmin=lazy(()=>import('./pages/TngRpgAdmin.jsx'));
 const TngNeuroLab=lazy(()=>import('./pages/TngNeuroLab.jsx'));
 const TngBoxingGame = lazy(() => import('./pages/TngBoxingGame'));
 const MemberPortal = lazy(() => import("./pages/MemberPortal.jsx"));
@@ -144,6 +146,7 @@ function PaymentMessage({ status }) {
 }
 
 function RootEntry() {
+  if (/^\/rpg\/?$/.test(window.location.pathname)||window.location.hash==='#/rpg') return <TngRpg/>;
   if (/^\/officials\/respond\/?$/.test(window.location.pathname)) return <PublicOfficialAvailability/>;
   if (/^\/venue\/quote\/?$/.test(window.location.pathname)) return <PublicVenueQuote/>;
   if (/^\/venue\/book\/?$/.test(window.location.pathname)||window.location.hash==='#/venue-booking') return <PublicVenueBooking/>;
@@ -888,6 +891,7 @@ return (
       {page === "Duplicate Review" && role === "admin" && <DuplicateReview />}
       {page === "Leads" && role !== "rep" && <Leads />}
       {page === "TNGTrainer" && role !== "rep" && <TNGAcademy allowGame={role === "admin"} />}
+      {page === "TNG RPG" && role === "admin" && <TngRpgAdmin/>}
       {page === "TNG NeuroLab" && role === "admin" && <TngNeuroLab/>}
       {page === "TNG Boxing Game" && role === "admin" && <TngBoxingGame/>}
       {page === "Promoter" &&
