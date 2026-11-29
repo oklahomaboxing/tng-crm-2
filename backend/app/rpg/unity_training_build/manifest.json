@@ -1,0 +1,109 @@
+{
+  "build_id": "c7c6990335e0",
+  "mode": "standalone_training",
+  "source_zip_sha256": "3069176bbe279280d7b8a28e99fc6038831132823ec008689ebe329ef5a61b4b",
+  "assets": {
+    "Build/TNG-Web-Build.data.br": {
+      "bytes": 13193745,
+      "sha256": "b77da42ee2546e524e32fef44cb33d2b2d14754852f36486e122411982e1007a",
+      "media_type": "application/octet-stream",
+      "encoding": "br"
+    },
+    "Build/TNG-Web-Build.framework.js.br": {
+      "bytes": 76179,
+      "sha256": "4e92e2d8632b8e0027ef1e450f9ac4f1bf3e2b70131cd2c30a315df95a2730d8",
+      "media_type": "application/javascript",
+      "encoding": "br"
+    },
+    "Build/TNG-Web-Build.loader.js": {
+      "bytes": 26983,
+      "sha256": "31cb841e9967a083b2a15cf6831c2287e1f56366e2b61c8c09c37ce9a31d5785",
+      "media_type": "application/javascript",
+      "encoding": null
+    },
+    "Build/TNG-Web-Build.wasm.br": {
+      "bytes": 8187307,
+      "sha256": "9dde26160a8b52d066cea271f4f2b891e117427de7bd32d401a0fe4796ed1855",
+      "media_type": "application/wasm",
+      "encoding": "br"
+    },
+    "TemplateData/MemoryProfiler.png": {
+      "bytes": 665,
+      "sha256": "0ce87be20d0c24ab6cb73b57de2004da261cc2a641e69319c6ae3fe11fc85483",
+      "media_type": "image/png",
+      "encoding": null
+    },
+    "TemplateData/favicon.ico": {
+      "bytes": 2305,
+      "sha256": "9c13beb90ee8f70580d52a21d5233970d1c89e71e4a34a462c22610941c3c77f",
+      "media_type": "image/vnd.microsoft.icon",
+      "encoding": null
+    },
+    "TemplateData/fullscreen-button.png": {
+      "bytes": 175,
+      "sha256": "21221581673a54b8139d408d4a3f8d2b879e86827d4b6fc53b995ff7a99ee3e9",
+      "media_type": "image/png",
+      "encoding": null
+    },
+    "TemplateData/progress-bar-empty-dark.png": {
+      "bytes": 96,
+      "sha256": "bbee7131afe8a3365906240d89184dc86234c119467f390bc4bc6802328fdb4d",
+      "media_type": "image/png",
+      "encoding": null
+    },
+    "TemplateData/progress-bar-empty-light.png": {
+      "bytes": 109,
+      "sha256": "143696c060ad43d6c30f19ff5f49000927a139a2a1e4c9f45fafaa2b90d7d2be",
+      "media_type": "image/png",
+      "encoding": null
+    },
+    "TemplateData/progress-bar-full-dark.png": {
+      "bytes": 74,
+      "sha256": "3306a6244dcb3926fca38a28e3ced589df8ff1beed955eb17c0bbf01c918bc62",
+      "media_type": "image/png",
+      "encoding": null
+    },
+    "TemplateData/progress-bar-full-light.png": {
+      "bytes": 84,
+      "sha256": "12395ea785480c5cdf12fade6e6cbf49666d5bb1cef7240c113dbcba6bdc5c87",
+      "media_type": "image/png",
+      "encoding": null
+    },
+    "TemplateData/style.css": {
+      "bytes": 1448,
+      "sha256": "80acab5f9147ed15876d638d776c0f9c6b4c273c01c96d82d23b6c53ea96f9cf",
+      "media_type": "text/css",
+      "encoding": null
+    },
+    "TemplateData/unity-logo-dark.png": {
+      "bytes": 3042,
+      "sha256": "c1b72d26c096487dabc948b54bc203f8dac7ed4e3f5733918798e858acb4b159",
+      "media_type": "image/png",
+      "encoding": null
+    },
+    "TemplateData/unity-logo-light.png": {
+      "bytes": 3077,
+      "sha256": "002990aea0d946833cadc1519d5b7e50a4570bd537a0517dd79a59d3eec84da7",
+      "media_type": "image/png",
+      "encoding": null
+    },
+    "TemplateData/unity-logo-title-footer.png": {
+      "bytes": 1151,
+      "sha256": "9e8b3bdb67c2446d16362fe59449d892100931dbbadfe6a9d923a4142b57a79f",
+      "media_type": "image/png",
+      "encoding": null
+    },
+    "TemplateData/webmemd-icon.png": {
+      "bytes": 1670,
+      "sha256": "c56f5494640cedda273aad38d58e6ab9da625d5b3f4d875c0ff92c6192a569c2",
+      "media_type": "image/png",
+      "encoding": null
+    },
+    "index.html": {
+      "bytes": 7422,
+      "sha256": "124000045a70f74245fea5ee98b20596890a7e2e1577bdc174a5b5395a4b04a3",
+      "media_type": "text/html",
+      "encoding": null
+    }
+  }
+}

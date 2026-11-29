@@ -33,6 +33,7 @@ from openai import OpenAI
 import resend
 import json
 from app.rpg.routes import router as rpg_router, admin_router as rpg_admin_router
+from app.rpg.unity_training import router as unity_training_router
 from app.ai import router as ai_router
 import requests
 import uuid
@@ -384,6 +385,7 @@ def health():
 
 app.include_router(rpg_router)
 app.include_router(rpg_admin_router)
+app.include_router(unity_training_router)
 app.include_router(operations_router)
 app.include_router(device_sessions_router)
 

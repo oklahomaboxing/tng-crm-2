@@ -10,6 +10,7 @@ from app.core.dependencies import current_user
 from app.core.permissions import require_admin
 from .models import Player,Login,Fighter,Fight,Action,World,Audit,Rate
 from . import catalog as c,engine as game,travel
+from .unity_training import training_manifest
 from .schemas import Credentials,Character,Command,WorldBody,StatusBody,CONSENT_VERSION,LinkConsent,DeleteAccount
 
 def enabled():
@@ -69,7 +70,7 @@ def login_response(db,p):
 @router.get('/catalog')
 def catalog(response:Response,db=Depends(get_db)):
     response.headers['Cache-Control']='no-store';w=world(db);db.commit()
-    return {'title':'TNG RPG: Earned Not Given','version':'0.1.0','consent_version':CONSENT_VERSION,'styles':c.STYLES,'attributes':c.ATTRIBUTES,'gyms':c.GYMS,'training':c.TRAININGS,'weights':c.WEIGHTS,'appearance':c.APPEARANCE,'actions':game.ACTIONS,'rules':game.RULES,**w.data,'features':{'public_registration':os.getenv('RPG_REGISTRATION_ENABLED','1').lower()not in('0','false','off'),'multiplayer':False,'real_world_rewards':False,'business_mode':False,'three_d':False},'story':travel.config()}
+    return {'title':'TNG RPG: Earned Not Given','version':'0.1.0','consent_version':CONSENT_VERSION,'styles':c.STYLES,'attributes':c.ATTRIBUTES,'gyms':c.GYMS,'training':c.TRAININGS,'weights':c.WEIGHTS,'appearance':c.APPEARANCE,'actions':game.ACTIONS,'rules':game.RULES,**w.data,'features':{'public_registration':os.getenv('RPG_REGISTRATION_ENABLED','1').lower()not in('0','false','off'),'multiplayer':False,'real_world_rewards':False,'business_mode':False,'three_d':False},'story':travel.config(),'unity_training':training_manifest()}
 @router.post('/auth/register',status_code=201)
 def register(body:Credentials,request:Request,db=Depends(get_db)):
     if os.getenv('RPG_REGISTRATION_ENABLED','1').lower()in('0','false','off'):raise HTTPException(403,'New RPG registration is paused')
