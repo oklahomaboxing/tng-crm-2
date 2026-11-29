@@ -90,14 +90,14 @@ namespace TngRpg.Editor
             {
                 if (!old) continue;
                 string type = old.GetType().FullName;
-                if (type != "TngRpg.Preview.BoxingClipPreview" && type != "TngRpg.Preview.DavidJabControls") continue;
+                if (type != "TngRpg.Preview.BoxingClipPreview" && type != "TngRpg.Preview.DavidJabControls" && type != "TngRpg.Preview.DavidPunchControlsV2") continue;
                 Undo.RecordObject(old, "Disable older punch tester"); old.enabled = false;
                 EditorUtility.SetDirty(old); PrefabUtility.RecordPrefabInstancePropertyModifications(old);
             }
             Undo.RecordObject(a, "Connect jab-cross button");
             a.runtimeAnimatorController = c; a.applyRootMotion = false; a.cullingMode = AnimatorCullingMode.AlwaysAnimate;
-            var controls = a.GetComponent<DavidPunchControlsV2>();
-            if (!controls) controls = Undo.AddComponent<DavidPunchControlsV2>(a.gameObject);
+            var controls = a.GetComponent<DavidComboControls>();
+            if (!controls) controls = Undo.AddComponent<DavidComboControls>(a.gameObject);
             Undo.RecordObject(controls, "Configure jab controls");
             controls.fighterAnimator = a;
             string layer = c.layers[0].name + ".";
