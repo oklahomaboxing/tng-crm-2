@@ -1,0 +1,244 @@
+{
+  "materials": [
+    {
+      "name": "TNG_Concrete",
+      "color": [
+        0.45,
+        0.45,
+        0.45
+      ],
+      "roughness": 0.88,
+      "metallic": 0,
+      "texture": "Concrete",
+      "normal": true,
+      "emission": 0,
+      "tileX": 5,
+      "tileY": 5
+    },
+    {
+      "name": "TNG_Wood",
+      "color": [
+        0.55,
+        0.4,
+        0.28
+      ],
+      "roughness": 0.48,
+      "metallic": 0,
+      "texture": "Wood",
+      "normal": true,
+      "emission": 0,
+      "tileX": 4,
+      "tileY": 3
+    },
+    {
+      "name": "TNG_Rubber",
+      "color": [
+        0.1,
+        0.1,
+        0.12
+      ],
+      "roughness": 0.86,
+      "metallic": 0,
+      "texture": "Rubber",
+      "normal": true,
+      "emission": 0,
+      "tileX": 4,
+      "tileY": 4
+    },
+    {
+      "name": "TNG_Brick",
+      "color": [
+        0.45,
+        0.31,
+        0.23
+      ],
+      "roughness": 0.91,
+      "metallic": 0,
+      "texture": "Brick",
+      "normal": true,
+      "emission": 0,
+      "tileX": 3,
+      "tileY": 2
+    },
+    {
+      "name": "TNG_Steel",
+      "color": [
+        0.09,
+        0.11,
+        0.13
+      ],
+      "roughness": 0.3,
+      "metallic": 0.8,
+      "texture": "",
+      "normal": false,
+      "emission": 0,
+      "tileX": 1,
+      "tileY": 1
+    },
+    {
+      "name": "TNG_Brushed",
+      "color": [
+        0.37,
+        0.4,
+        0.43
+      ],
+      "roughness": 0.28,
+      "metallic": 0.8,
+      "texture": "",
+      "normal": false,
+      "emission": 0,
+      "tileX": 1,
+      "tileY": 1
+    },
+    {
+      "name": "TNG_Leather",
+      "color": [
+        0.08,
+        0.09,
+        0.1
+      ],
+      "roughness": 0.52,
+      "metallic": 0,
+      "texture": "Leather",
+      "normal": true,
+      "emission": 0,
+      "tileX": 1,
+      "tileY": 1
+    },
+    {
+      "name": "TNG_Bag",
+      "color": [
+        0.1,
+        0.1,
+        0.1
+      ],
+      "roughness": 0.55,
+      "metallic": 0,
+      "texture": "Bag",
+      "normal": true,
+      "emission": 0,
+      "tileX": 1,
+      "tileY": 1
+    },
+    {
+      "name": "TNG_Canvas",
+      "color": [
+        0.8,
+        0.8,
+        0.76
+      ],
+      "roughness": 0.88,
+      "metallic": 0,
+      "texture": "Canvas",
+      "normal": false,
+      "emission": 0,
+      "tileX": 1,
+      "tileY": 1
+    },
+    {
+      "name": "TNG_Brand",
+      "color": [
+        1,
+        1,
+        1
+      ],
+      "roughness": 0.5,
+      "metallic": 0,
+      "texture": "Brand",
+      "normal": false,
+      "emission": 0,
+      "tileX": 1,
+      "tileY": 1
+    },
+    {
+      "name": "TNG_Red",
+      "color": [
+        0.54,
+        0.018,
+        0.035
+      ],
+      "roughness": 0.42,
+      "metallic": 0,
+      "texture": "",
+      "normal": false,
+      "emission": 0,
+      "tileX": 1,
+      "tileY": 1
+    },
+    {
+      "name": "TNG_Blue",
+      "color": [
+        0.015,
+        0.11,
+        0.38
+      ],
+      "roughness": 0.4,
+      "metallic": 0,
+      "texture": "",
+      "normal": false,
+      "emission": 0,
+      "tileX": 1,
+      "tileY": 1
+    },
+    {
+      "name": "TNG_RopeWhite",
+      "color": [
+        0.8,
+        0.79,
+        0.74
+      ],
+      "roughness": 0.7,
+      "metallic": 0,
+      "texture": "",
+      "normal": true,
+      "emission": 0,
+      "tileX": 1,
+      "tileY": 1
+    },
+    {
+      "name": "TNG_White",
+      "color": [
+        0.84,
+        0.84,
+        0.8
+      ],
+      "roughness": 0.6,
+      "metallic": 0,
+      "texture": "",
+      "normal": false,
+      "emission": 0,
+      "tileX": 1,
+      "tileY": 1
+    },
+    {
+      "name": "TNG_Light",
+      "color": [
+        1,
+        0.9,
+        0.76
+      ],
+      "roughness": 0.3,
+      "metallic": 0,
+      "texture": "",
+      "normal": false,
+      "emission": 4,
+      "tileX": 1,
+      "tileY": 1
+    },
+    {
+      "name": "TNG_Glass",
+      "color": [
+        0.28,
+        0.42,
+        0.5
+      ],
+      "roughness": 0.18,
+      "metallic": 0.35,
+      "texture": "",
+      "normal": false,
+      "emission": 0,
+      "tileX": 1,
+      "tileY": 1
+    }
+  ]
+}

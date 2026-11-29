@@ -49,3 +49,5 @@ App_broken_backup.jsx
 backend/.env
 # Reviewed Godot source download; general archives remain ignored.
 !frontend/public/downloads/TNGOS-Godot-Amateur-Prototype.zip
+# Original TNG venue art handoff; other archives remain ignored.
+!unity/TNGRPG/Downloads/TNG-Gym-Ring-Assets.zip
