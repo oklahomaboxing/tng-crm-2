@@ -25,13 +25,16 @@ namespace TngRpg.Preview
 #if ENABLE_INPUT_SYSTEM
             var k = Keyboard.current;
             if (k != null && k.digit1Key.wasPressedThisFrame) PlayHeadJab();
+            else if (k != null && k.digit2Key.wasPressedThisFrame) PlayCross();
             else if (k != null && k.bKey.wasPressedThisFrame) PlayBodyJab();
 #elif ENABLE_LEGACY_INPUT_MANAGER
             if (Input.GetKeyDown(KeyCode.Alpha1)) PlayHeadJab();
+            else if (Input.GetKeyDown(KeyCode.Alpha2)) PlayCross();
             else if (Input.GetKeyDown(KeyCode.B)) PlayBodyJab();
 #endif
         }
         public void PlayHeadJab() { Play("Head Jab"); }
+        public void PlayCross() { Play("Cross"); }
         public void PlayBodyJab() { Play("Body Jab"); }
         void Play(string state)
         {
@@ -41,14 +44,26 @@ namespace TngRpg.Preview
             busy = true; entered = false; started = Time.time; currentState = state;
             fighterAnimator.CrossFadeInFixedTime(hash, .06f, 0, 0f);
         }
+        static Rect ButtonRect(int index, int columns, float width)
+        {
+            return new Rect(12 + (index % columns) * (width + 12), 12 + (index / columns) * 72, width, 60);
+        }
         void OnDisable() { busy = false; }
         void OnGUI()
         {
             var original = GUI.enabled;
             GUI.enabled = original && !busy && Time.timeScale > 0 && fighterAnimator && fighterAnimator.runtimeAnimatorController;
-            float width = Mathf.Min(230, (Screen.width - 36) / 2f);
-            if (GUI.Button(new Rect(12, 12, width, 60), "HEAD JAB · 1")) PlayHeadJab();
-            if (GUI.Button(new Rect(24 + width, 12, width, 60), "BODY JAB · B")) PlayBodyJab();
+            bool hasCross = fighterAnimator && fighterAnimator.runtimeAnimatorController && fighterAnimator.HasState(0, Animator.StringToHash("Base Layer.Cross"));
+            int count = hasCross ? 3 : 2;
+            int columns = Screen.width < 600 ? 2 : count;
+            float width = Mathf.Max(1, Mathf.Min(230, (Screen.width - 12 * (columns + 1)) / (float)columns));
+            if (GUI.Button(ButtonRect(0, columns, width), "HEAD JAB · 1")) PlayHeadJab();
+            if (hasCross)
+            {
+                if (GUI.Button(ButtonRect(1, columns, width), "CROSS · 2")) PlayCross();
+                if (GUI.Button(ButtonRect(2, columns, width), "BODY JAB · B")) PlayBodyJab();
+            }
+            else if (GUI.Button(ButtonRect(1, columns, width), "BODY JAB · B")) PlayBodyJab();
             GUI.enabled = original;
         }
     }
