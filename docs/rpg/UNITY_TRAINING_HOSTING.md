@@ -7,7 +7,7 @@ The user supplied TNG-Web-Build.zip (21,258,026 bytes) after testing their Unity
 - Immutable build ID `c7c6990335e0`; original ZIP SHA and per-file digests are recorded in backend/app/rpg/unity_training_build/manifest.json.
 - 17 reviewed assets, about 21.5 MB compressed. Keep the .data.br, .framework.js.br and .wasm.br compressed in the repository.
 - `/rpg-training/{build_id}/{asset_path}` exposes only exact allowlisted manifest entries. Unknown builds, unknown files and traversal paths return 404. No upload/file-write endpoint is added.
-- Correct Content-Encoding: br and MIME types (particularly application/wasm) are mandatory. Versioned assets use long immutable cache headers/ETags; index.html is no-store. Do not serve these .br files through a generic SPA fallback or without encoding headers.
+- The origin sends Content-Encoding: br and the matching MIME types (particularly application/wasm) for these stored Brotli assets. Intermediaries may transcode to another negotiated encoding; the decoded browser payload must still be correct. Versioned assets use long immutable cache headers/ETags; index.html is no-store. Do not serve these .br files through a generic SPA fallback or without encoding headers.
 - Assets and player HTML are hosted on the backend/API origin. The TNGOS frontend embeds the player cross-origin with a restricted iframe sandbox. Browser same-origin policy blocks access to TNGOS localStorage and DOM. No CRM or RPG token, password or profile is sent to this practice player.
 - CSP restricts resource/connect origins to this player origin, with explicit trusted parent origins; camera, microphone, geolocation and payment permissions are disabled. Runtime messages only report progress, ready or error; the parent checks exact frame identity, origin and channel. These messages never mutate game progression.
 - A separate `RPG_UNITY_TRAINING_ENABLED=0` kill switch hides the catalog entry and blocks player assets. `RPG_ENABLED=0` also disables it.
@@ -31,3 +31,9 @@ The existing /rpg-unity/ authenticated host bridge stays separate and disabled u
 - Desktop and 390px browser layouts rendered without document overflow. This does not prove physical phone/tablet performance or complete fight behavior.
 
 For a replacement build, generate a new immutable ID/manifest and verify the complete player before deploying. Do not mutate cached assets under an existing build ID.
+
+## Production verification
+
+Frontend and backend deployment c67e616 both became ACTIVE. The live catalog advertises standalone practice with career_sync=false. The actual player loaded from the production API origin inside the live TNGOS RPG; the ready handshake, rendered scene, keyboard jab and held guard were exercised. The browser reported no script/console errors, the frame could not access parent storage and no Authorization header was sent to build assets. A 390px browser layout rendered without document overflow. The external proxy returned a negotiated gzip encoding for a Python HEAD probe, while the actual browser successfully loaded the compressed assets; do not infer failure from requiring br on every intermediary response.
+
+The closer-camera source package is a later local Editor change, not part of this compiled live build. Its effect requires the user to test, rebuild Web and supply a replacement build.
