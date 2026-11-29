@@ -12,7 +12,7 @@ namespace TngRpg.Preview
     {
         public string label;
         public string statePath;
-        public int key; // 1–6 numeric, 8 B, 9 C
+        public int key; // 1–6 numeric, 8 B, 9 C, 10 Q
         public float clipSeconds;
     }
 
@@ -91,11 +91,13 @@ namespace TngRpg.Preview
                 case 6: return k.digit6Key.wasPressedThisFrame || k.numpad6Key.wasPressedThisFrame;
                 case 8: return k.bKey.wasPressedThisFrame;
                 case 9: return k.cKey.wasPressedThisFrame;
+                case 10: return k.qKey.wasPressedThisFrame;
             }
 #elif ENABLE_LEGACY_INPUT_MANAGER
             if (key >= 1 && key <= 6) return Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha0 + key)) || Input.GetKeyDown((KeyCode)((int)KeyCode.Keypad0 + key));
             if (key == 8) return Input.GetKeyDown(KeyCode.B);
             if (key == 9) return Input.GetKeyDown(KeyCode.C);
+            if (key == 10) return Input.GetKeyDown(KeyCode.Q);
 #endif
             return false;
         }
@@ -112,7 +114,7 @@ namespace TngRpg.Preview
                 var punch = punches[i];
                 if (punch == null) continue;
                 var rect = new Rect(12 + (i % columns) * (width + 12), 12 + (i / columns) * 72, width, 60);
-                string key = punch.key == 8 ? "B" : punch.key == 9 ? "C" : punch.key.ToString();
+                string key = punch.key == 8 ? "B" : punch.key == 9 ? "C" : punch.key == 10 ? "Q" : punch.key.ToString();
                 if (GUI.Button(rect, punch.label + " · " + key)) PlayMove(punch.key);
             }
             GUI.enabled = original;

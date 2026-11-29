@@ -12,9 +12,9 @@ namespace TngRpg.Editor
 {
     public sealed class TngFighterMoveSetup : EditorWindow
     {
-        enum Move { LeadHook3, RearHook4, LeadUppercut5, RearUppercut6, HeadJab1, Cross2, BodyJabB, JabCrossC }
-        static readonly string[] StateNames = { "Lead Hook", "Rear Hook", "Lead Uppercut", "Rear Uppercut", "Head Jab", "Cross", "Body Jab", "Jab Cross" };
-        static readonly int[] Keys = { 3, 4, 5, 6, 1, 2, 8, 9 };
+        enum Move { LeadHook3, RearHook4, LeadUppercut5, RearUppercut6, HeadJab1, Cross2, BodyJabB, JabCrossC, JabCrossJabCrossQ }
+        static readonly string[] StateNames = { "Lead Hook", "Rear Hook", "Lead Uppercut", "Rear Uppercut", "Head Jab", "Cross", "Body Jab", "Jab Cross", "1-2-1-2" };
+        static readonly int[] Keys = { 3, 4, 5, 6, 1, 2, 8, 9, 10 };
         GameObject fighter;
         Object moveFile;
         Move move;
@@ -25,6 +25,12 @@ namespace TngRpg.Editor
         {
             var w = GetWindow<TngFighterMoveSetup>("TNG fighter move");
             w.fighter = Selection.activeGameObject; w.move = Move.LeadHook3;
+        }
+        [MenuItem("Tools/TNG RPG/Add 1-2-1-2 combo")]
+        static void QuadCombo()
+        {
+            var w = GetWindow<TngFighterMoveSetup>("TNG fighter move");
+            w.fighter = Selection.activeGameObject; w.move = Move.JabCrossJabCrossQ;
         }
         [MenuItem("Tools/TNG RPG/Add or update fighter move")]
         static void Open() { Hook(); }
@@ -142,7 +148,7 @@ namespace TngRpg.Editor
             EditorUtility.SetDirty(a); EditorUtility.SetDirty(controls);
             PrefabUtility.RecordPrefabInstancePropertyModifications(a); PrefabUtility.RecordPrefabInstancePropertyModifications(controls);
             AssetDatabase.SaveAssets(); EditorSceneManager.MarkSceneDirty(fighter.scene); Undo.CollapseUndoOperations(group);
-            EditorUtility.DisplayDialog("Move connected", "Save, then Play. 3 = lead hook; existing 1/2/B and C (if configured) remain. Test keyboard/touch, one complete move and return to idle. Check the actual hook direction.", "OK");
+            EditorUtility.DisplayDialog("Move connected", "Save, then Play. Q = 1-2-1-2 combo; 1-6, B and C remain where configured. Test the new move button/key and return to idle. Check the actual motion.", "OK");
         }
     }
 }
