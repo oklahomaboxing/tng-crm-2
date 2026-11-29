@@ -1,5 +1,5 @@
 """Separate game identities, opaque auth tokens and versioned/atomic game commands."""
-import copy,hashlib,hmac,os,secrets
+import copy,hashlib,hmac,os,secrets,time
 from datetime import datetime,timedelta
 from uuid import uuid4
 from fastapi import APIRouter,Depends,Header,HTTPException,Request,Response
@@ -9,7 +9,7 @@ from app.database import get_db
 from app.core.dependencies import current_user
 from app.core.permissions import require_admin
 from .models import Player,Login,Fighter,Fight,Action,World,Audit,Rate
-from . import catalog as c,engine as game
+from . import catalog as c,engine as game,travel
 from .schemas import Credentials,Character,Command,WorldBody,StatusBody,CONSENT_VERSION,LinkConsent,DeleteAccount
 
 def enabled():
@@ -69,7 +69,7 @@ def login_response(db,p):
 @router.get('/catalog')
 def catalog(response:Response,db=Depends(get_db)):
     response.headers['Cache-Control']='no-store';w=world(db);db.commit()
-    return {'title':'TNG RPG: Earned Not Given','version':'0.1.0','consent_version':CONSENT_VERSION,'styles':c.STYLES,'attributes':c.ATTRIBUTES,'gyms':c.GYMS,'training':c.TRAININGS,'weights':c.WEIGHTS,'appearance':c.APPEARANCE,'actions':game.ACTIONS,'rules':game.RULES,**w.data,'features':{'public_registration':os.getenv('RPG_REGISTRATION_ENABLED','1').lower()not in('0','false','off'),'multiplayer':False,'real_world_rewards':False,'business_mode':False,'three_d':False}}
+    return {'title':'TNG RPG: Earned Not Given','version':'0.1.0','consent_version':CONSENT_VERSION,'styles':c.STYLES,'attributes':c.ATTRIBUTES,'gyms':c.GYMS,'training':c.TRAININGS,'weights':c.WEIGHTS,'appearance':c.APPEARANCE,'actions':game.ACTIONS,'rules':game.RULES,**w.data,'features':{'public_registration':os.getenv('RPG_REGISTRATION_ENABLED','1').lower()not in('0','false','off'),'multiplayer':False,'real_world_rewards':False,'business_mode':False,'three_d':False},'story':travel.config()}
 @router.post('/auth/register',status_code=201)
 def register(body:Credentials,request:Request,db=Depends(get_db)):
     if os.getenv('RPG_REGISTRATION_ENABLED','1').lower()in('0','false','off'):raise HTTPException(403,'New RPG registration is paused')
@@ -104,7 +104,7 @@ def logout(authorization:str=Header(default=''),p=Depends(player),db=Depends(get
 def snapshot(db,p,result=None):
     hero=db.query(Fighter).filter_by(player_id=p.id).first()
     if not hero:return {'handle':p.handle,'fighter':None,'result':result}
-    s=copy.deepcopy(hero.state);level=game.level_for(s['xp']);f=db.get(Fight,hero.active_fight)if hero.active_fight else None
+    s=copy.deepcopy(hero.state);s['story']=travel.state(s);level=game.level_for(s['xp']);f=db.get(Fight,hero.active_fight)if hero.active_fight else None
     missions=[{**m,'progress':game.mission_progress(s,m),'claimed':m['id']in s['missions_claimed']}for m in world(db).data['missions']]
     return {'handle':p.handle,'fighter':{'id':hero.id,'version':hero.version,'listed':hero.listed,**s,'level':level,'career_band':game.career_band(level),'level_floor':game.xp_floor(level),'next_level_xp':game.xp_floor(level+1)if level<100 else s['xp'],'effective_attributes':game.effective(s,world(db).data['equipment']),'missions':missions},'fight':game.public_fight(f.state)if f else None,'result':result}
 @router.get('/me')
@@ -121,7 +121,7 @@ def character(body:Character,p=Depends(player),db=Depends(get_db)):
 @router.post('/commands/{kind}')
 def command(kind:str,body:Command,p=Depends(player),db=Depends(get_db)):
     rate(db,'play:'+p.id,120)
-    allowed={'train','rest','attribute','buy','equip','mission','fight','turn','retire_bout','visibility'}
+    allowed={'train','rest','attribute','buy','equip','mission','fight','turn','retire_bout','visibility','travel_start','travel_arrive','travel_skip'}
     if kind not in allowed:raise HTTPException(404,'Unknown game command')
     fingerprint=sha(kind+':'+body.model_dump_json());old=db.query(Action).filter_by(player_id=p.id,request_key=str(body.request_id)).first()
     if old:
@@ -132,7 +132,13 @@ def command(kind:str,body:Command,p=Depends(player),db=Depends(get_db)):
     hero=db.query(Fighter).filter_by(player_id=p.id).populate_existing().one();s=copy.deepcopy(hero.state);w=world(db).data;result={'kind':kind,'notice':''}
     if hero.active_fight and kind not in('turn','retire_bout'):raise HTTPException(409,'Finish your active bout before changing your career')
     try:
-        if kind=='train':t=game.train(s,body.choice,w['balance']['training_xp_multiplier']);result['notice']=t['name']+' complete. Recover between virtual sessions.'
+        if kind=='travel_start':
+            trip=travel.start(s,body.choice,time.time());result['notice']='Route started. Run to '+travel.POINTS[body.choice]['name']+'.';result['travel_seconds']=trip['seconds']
+        elif kind=='travel_arrive':
+            xp=travel.arrive(s,body.choice,time.time());result.update(notice=f'Arrived at {travel.POINTS[body.choice]["name"]} · +{xp} travel XP.' if xp else 'Arrived. This gym’s travel XP was already earned today.',travel_xp=xp)
+        elif kind=='travel_skip':
+            travel.skip(s,body.choice);result.update(notice='Entered '+travel.POINTS[body.choice]['name']+' · skipped travel, no XP.',travel_xp=0)
+        elif kind=='train':t=game.train(s,body.choice,w['balance']['training_xp_multiplier']);result['notice']=t['name']+' complete. Recover between virtual sessions.'
         elif kind=='rest':game.rest(s);result['notice']='Virtual rest day complete. Energy restored.'
         elif kind=='attribute':
             if body.choice not in c.ALL_ATTRIBUTES or s['points']<1 or s['attributes'][body.choice]>=100:raise ValueError('No available point or invalid attribute')
