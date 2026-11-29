@@ -10,11 +10,12 @@ function CharacterCreator({catalog,onCreate,busy}){
 }
 export default function TngRpg(){
  const[catalog,setCatalog]=useState(null),[data,setData]=useState(null),[token,setToken]=useState(()=>sessionStorage.getItem(TOKEN_KEY)||''),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[view,setView]=useState('career'),[signup,setSignup]=useState(true),[handle,setHandle]=useState(''),[password,setPassword]=useState(''),[consent,setConsent]=useState(false),[rankings,setRankings]=useState(null),[proMode,setProMode]=useState(false),[lastFight,setLastFight]=useState(null);
- const lock=useRef(false),pending=useRef(null);
+ const lock=useRef(false),pending=useRef(null),loadGeneration=useRef(0);
  const hero=data?.fighter,activeFight=data?.fight,unityUrl=unityClientUrl(import.meta.env.VITE_RPG_UNITY_URL,location.origin);
- async function load(){setLoading(true);setError('');try{const c=await request('/catalog',{token:''});setCatalog(c);if(token){try{const saved=await request('/me',{token});setData(saved);if(saved.fight)setView('fight');}catch(e){if(e.status===401){sessionStorage.removeItem(TOKEN_KEY);setToken('');setData(null);}else throw e;}}}catch(e){setError(e.message);}finally{setLoading(false);}}
+ async function load(){const generation=++loadGeneration.current;setLoading(true);setError('');try{const c=await request('/catalog',{token:''});if(generation!==loadGeneration.current)return;setCatalog(c);if(token){try{const saved=await request('/me',{token});if(generation!==loadGeneration.current)return;setData(saved);if(saved.fight)setView('fight');}catch(e){if(generation!==loadGeneration.current)return;if(e.status===401){sessionStorage.removeItem(TOKEN_KEY);setToken('');setData(null);}else throw e;}}}catch(e){if(generation===loadGeneration.current)setError(e.message);}finally{if(generation===loadGeneration.current)setLoading(false);}}
+
  useEffect(()=>{const old=document.title;document.title='TNG RPG: Earned Not Given';return()=>{document.title=old;};},[]);
- useEffect(()=>{load();},[token]);
+ useEffect(()=>{load();return()=>{loadGeneration.current++;};},[token]);
  useEffect(()=>{if(view==='rankings')request('/rankings',{token:''}).then(setRankings).catch(e=>setError(e.message));},[view]);
  async function run(fn){if(lock.current)return;lock.current=true;setBusy(true);setError('');try{await fn();}catch(e){setError(e.message);if(e.status===401){sessionStorage.removeItem(TOKEN_KEY);setToken('');setData(null);}}finally{lock.current=false;setBusy(false);}}
  async function auth(e){e.preventDefault();await run(async()=>{const result=await request('/auth/'+(signup?'register':'login'),{method:'POST',token:'',body:{handle,password,consent}});setData(null);sessionStorage.setItem(TOKEN_KEY,result.token);setToken(result.token);setPassword('');});}
