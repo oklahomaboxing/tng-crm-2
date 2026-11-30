@@ -6,7 +6,7 @@ using UnityEngine.InputSystem;
 
 namespace TngRpg.Preview
 {
-    // Bounded movement/guard input prototype, not collision or combat hit protection.
+    // Movement/guard preview with optional streamed-ground CharacterController walking; no combat hit protection.
     [DisallowMultipleComponent]
     [DefaultExecutionOrder(-100)]
     public sealed class TngBoxerMovement : MonoBehaviour
@@ -20,13 +20,32 @@ namespace TngRpg.Preview
         public float halfWidth = 2f;
         public float halfDepth = 2f;
         public bool showTouchControls = true;
+        [Header("Optional grounded street walking")]
+        public bool useGroundedWalking;
+        public CharacterController groundController;
+        public LayerMask groundLayers = ~0;
+        public bool limitToTrainingArea = true;
+        public float gravity = -20f;
+        public float spawnProbeHeight = 3f;
+        public float spawnProbeDepth = 60f;
+        public float supportProbeDepth = 2f;
+        [SerializeField] string groundStatus = "Training-floor mode";
+        public bool IsWaitingForGround { get; private set; }
         public bool IsGuarding { get; private set; }
+        readonly RaycastHit[] groundHits = new RaycastHit[64];
+        bool groundedSpawnReady;
+        float verticalSpeed;
         Vector3 origin, forward, right;
         bool focused = true;
         readonly List<Behaviour> pausedPunchControls = new List<Behaviour>();
 
-        void Start()
+        void Start() { ResetMovementArea(); }
+
+        // Call after an additive-scene warp or a deliberate player teleport.
+        public void ResetMovementArea()
         {
+            SetGuard(false); groundedSpawnReady = false; verticalSpeed = 0;
+            IsWaitingForGround = useGroundedWalking;
             if (!movementTarget) movementTarget = transform;
             origin = movementTarget.position;
             if (!viewCamera) viewCamera = Camera.main;
@@ -63,12 +82,71 @@ namespace TngRpg.Preview
             SetGuard(guard);
             input = Vector2.ClampMagnitude(input, 1);
             float speed = Mathf.Max(0, moveSpeed) * (IsGuarding ? Mathf.Clamp01(guardSpeedMultiplier) : 1);
-            Vector3 desired = movementTarget.position + (right * input.x + forward * input.y) * speed * Time.deltaTime;
-            Vector3 offset = desired - origin;
-            // Bounds use the camera-relative axes and preserve the fighter's original height/heading.
-            float x = Mathf.Clamp(Vector3.Dot(offset, right), -Mathf.Abs(halfWidth), Mathf.Abs(halfWidth));
-            float z = Mathf.Clamp(Vector3.Dot(offset, forward), -Mathf.Abs(halfDepth), Mathf.Abs(halfDepth));
-            movementTarget.position = origin + right * x + forward * z;
+            Vector3 delta = (right * input.x + forward * input.y) * speed * Mathf.Min(Time.deltaTime, .1f);
+            Vector3 desired = movementTarget.position + delta;
+            if (limitToTrainingArea)
+            {
+                Vector3 offset = desired - origin;
+                float x = Mathf.Clamp(Vector3.Dot(offset, right), -Mathf.Abs(halfWidth), Mathf.Abs(halfWidth));
+                float z = Mathf.Clamp(Vector3.Dot(offset, forward), -Mathf.Abs(halfDepth), Mathf.Abs(halfDepth));
+                Vector3 bounded = origin + right * x + forward * z;
+                delta = Vector3.ProjectOnPlane(bounded - movementTarget.position, Vector3.up);
+            }
+            if (useGroundedWalking) MoveOnStreet(delta);
+            else
+            {
+                IsWaitingForGround = false;
+                movementTarget.position += delta;
+                Vector3 position = movementTarget.position; position.y = origin.y; movementTarget.position = position;
+            }
+        }
+
+        void MoveOnStreet(Vector3 delta)
+        {
+            if (!groundController || groundController.transform != movementTarget || !groundController.enabled)
+            {
+                IsWaitingForGround = true; groundStatus = "Ground setup needs a Character Controller on the movement target."; return;
+            }
+            if (!groundedSpawnReady)
+            {
+                if (!Probe(movementTarget.position, Mathf.Max(.5f, spawnProbeHeight), Mathf.Max(1, spawnProbeDepth), out var hit))
+                { WaitForStreet("Waiting for street collision to load..."); return; }
+                float bottomOffset = groundController.center.y - groundController.height * .5f;
+                Vector3 position = movementTarget.position; position.y = hit.point.y - bottomOffset + .02f;
+                groundController.enabled = false;
+                movementTarget.position = position; Physics.SyncTransforms();
+                groundController.enabled = true; groundedSpawnReady = true;
+            }
+            // Never walk or accelerate gravity into a region whose streamed collider is absent.
+            if (!Probe(movementTarget.position, .5f, Mathf.Max(.5f, supportProbeDepth), out _))
+            { WaitForStreet("Street collision unavailable — movement paused."); return; }
+            if (delta.sqrMagnitude > .000001f && !Probe(movementTarget.position + delta, .5f, Mathf.Max(.5f, supportProbeDepth), out _))
+            { WaitForStreet("Waiting for the next street tile..."); return; }
+            IsWaitingForGround = false; groundStatus = "Grounded street walking";
+            if (groundController.isGrounded && verticalSpeed < 0) verticalSpeed = -2f;
+            verticalSpeed = Mathf.Max(-30f, verticalSpeed + Mathf.Min(-1f, gravity) * Mathf.Min(Time.deltaTime, .1f));
+            var flags = groundController.Move(delta + Vector3.up * verticalSpeed * Mathf.Min(Time.deltaTime, .1f));
+            if ((flags & CollisionFlags.Below) != 0) verticalSpeed = -2f;
+        }
+
+        void WaitForStreet(string message)
+        { IsWaitingForGround = true; verticalSpeed = 0; groundStatus = message; }
+
+        bool Probe(Vector3 at, float rise, float depth, out RaycastHit best)
+        {
+            best = default;
+            int count = Physics.RaycastNonAlloc(at + Vector3.up * rise, Vector3.down, groundHits, rise + depth, groundLayers, QueryTriggerInteraction.Ignore);
+            if (count == groundHits.Length) return false;
+            float nearest = float.PositiveInfinity;
+            float minimumUp = Mathf.Cos(Mathf.Min(60f, groundController.slopeLimit) * Mathf.Deg2Rad);
+            for (int i = 0; i < count; i++)
+            {
+                var hit = groundHits[i];
+                if (!hit.collider || hit.transform == movementTarget || hit.transform.IsChildOf(movementTarget)) continue;
+                if (hit.normal.y < minimumUp || hit.distance >= nearest) continue;
+                best = hit; nearest = hit.distance;
+            }
+            return nearest < float.PositiveInfinity;
         }
 
         void SetGuard(bool held)
@@ -141,6 +219,8 @@ namespace TngRpg.Preview
         }
         void OnGUI()
         {
+            if (useGroundedWalking && IsWaitingForGround)
+                GUI.Box(new Rect(Mathf.Max(12, Screen.width - 320), 12, Mathf.Min(308, Screen.width - 24), 56), groundStatus);
             if (!showTouchControls) return;
             var old = GUI.backgroundColor;
             GUI.backgroundColor = new Color(.7f, .08f, .15f);
