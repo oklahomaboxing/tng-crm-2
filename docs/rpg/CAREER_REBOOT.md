@@ -66,3 +66,7 @@ Reuse David and existing punch animations as assets. Build new bootstrap, neighb
 ## Later chapters
 
 Additional jobs and housing, multiple gyms and coaches, rivalries, promoters, press conferences, regional amateur competition, eventual professional progression, sponsorship and larger venues. Expand only after the first chapter works end to end.
+
+## Character creation milestone and confirmed start
+
+User confirmed the start at **TNG Boxing, latitude 35.569092, longitude -97.664108**. Character creation is now the first source milestone: `Assets/BoxingRPG/Career/CHARACTER_CREATION.md` covers setup. The dedicated package uses the locally selected model for preview, supports name/height/stance/job profile choices and offline save, and makes its scene the shared build entry. Full face/hair/skin customization requires suitable assets; it is not implemented. City travel remains unlinked until a safe grounded arrival is implemented. No claim of deployment, Unity runtime validation or migration of existing web careers is made.

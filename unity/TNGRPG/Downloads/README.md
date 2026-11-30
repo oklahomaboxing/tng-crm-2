@@ -115,3 +115,7 @@ C# syntax parsing, package/source readback and stable movement GUID checks passe
 ## New career reboot prototype
 
 `TNG-Career-Reboot.unitypackage` creates a separate starter neighborhood with David copied from your selected scene fighter. Work a shift, complete two drills, rest and enter a simplified exhibition. The generated career becomes the shared Unity build entry; original scenes stay saved. Offline PlayerPrefs progression only, placeholder scenery/opponent, no live TNGOS replacement until a new Web build is compiled, tested and hosted. Import all files and choose **Tools > TNG RPG Career > Create new career scene** with David selected. See `Assets/BoxingRPG/Career/README.md` in the package for controls, progression checks and limitations.
+
+## Character creation starting screen
+
+`TNG-Character-Creator.unitypackage`: import all, select your scene fighter, choose **Tools > TNG Character Creator > Create starting screen with selected boxer**. Saves name, height, stance and job choices with TNG Boxing start (35.569092, -97.664108). Uses David's existing appearance; no face/hair/skin editor yet. No city streaming or old block scene loaded. The generated screen becomes the first shared build scene; local compilation/testing and city integration remain required. Full instructions: `Assets/BoxingRPG/Career/CHARACTER_CREATION.md`.
