@@ -107,7 +107,7 @@ namespace BoxingRPG.Career.Editor
             if (!File.Exists(backupPath)) File.WriteAllText(backupPath, JsonUtility.ToJson(new BuildBackup { scenes = backup.ToArray() }, true));
             var scenes = new List<EditorBuildSettingsScene> { new EditorBuildSettingsScene(ScenePath, true) };
             foreach (var scene in existing) if (scene.path != ScenePath) scenes.Add(new EditorBuildSettingsScene(scene.path, false));
-            EditorBuildSettings.scenes = scenes; AssetDatabase.Refresh();
+            EditorBuildSettings.scenes = scenes.ToArray(); AssetDatabase.Refresh();
             EditorUtility.DisplayDialog("Career is the build entry", "The new career scene is the only enabled scene in the shared Build Profiles scene list. Older scenes remain saved and are disabled. Check any profile-specific scene override before building. This does not upload or replace your website.", "OK");
         }
         [Serializable] sealed class BuildBackup { public BuildScene[] scenes; }
