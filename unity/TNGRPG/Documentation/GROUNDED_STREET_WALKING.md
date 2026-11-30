@@ -30,3 +30,11 @@ Cloud source checks use a C# syntax parser and package/source read-back. Unity E
 Local checks: no compile errors; one CharacterController and one movement driver; feet settle to street without scaling the character; arrows/guard and all punches still work; walls/steps/slopes collide as expected; pause/focus loss work; collision load waits recover when tiles arrive; marker/bounds reset correctly after teleport; no falls through missing colliders. Do not treat streamed photogrammetry as guaranteed watertight game collision. Authored walkable/doorway collision proxies may still be needed for reliable streets and enterable buildings. The existing large-triangle warning comes from streamed geometry and is not solved by adding a player capsule.
 
 This source repair does not update the already-hosted Web build. After local tests, rebuild Web and supply the new complete output. Keep Cesium/Google attribution and credentials correctly configured; do not upload tokens to chat.
+
+## Independent repair when the original script did not update
+
+The user received the installer dialog about missing updated Runtime/TngBoxerMovement.cs. `TNG-Street-Motor-Repair.unitypackage` avoids that in-place update dependency: import both new scripts with Select All, select fighter 1 and use the NEW **Tools > TNG RPG > Install street motor (repair)** menu. The older Set up grounded street walking menu remains separate and is not needed for this repair.
+
+The installer adds/reuses TngStreetMotor, copies only known animator/camera/guard/speed/touch settings, disables TngBoxerMovement and configures one CharacterController plus the same ground-wait logic. It does not delete the old component, replace the animation controller, touch credentials or add a Rigidbody. Only one of the old movement and new street motor should be enabled. This new setup has no compile-time dependency on TngBoxerMovement's newer fields. A repeated repair reuses the same motor/controller.
+
+C# syntax, absence of the stale direct component dependency and package source readback were checked. Unity Editor semantic compilation and runtime collision still require local testing. Undo can restore the scene setup; do not simply enable both movement drivers at once. Any new street/camera/map change requires a fresh tested Web build before publishing.
