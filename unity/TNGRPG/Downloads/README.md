@@ -111,3 +111,7 @@ C# syntax parsing, package/source readback and stable movement GUID checks passe
 ## Independent street-motor repair
 
 `TNG-Street-Motor-Repair.unitypackage` installs newly named TngStreetMotor and TngStreetMotorSetup, avoiding the old movement-script update problem reported by the user. Import both, select fighter 1, use Tools > TNG RPG > Install street motor (repair), save and Play. The installer disables the old movement component, retains the punches/animation controller and adds/reuses the grounded player capsule. It never touches tokens. All physics limitations and local acceptance checks in Documentation/GROUNDED_STREET_WALKING.md still apply. C# syntax and package/source integrity passed; local Unity compilation/playback are pending.
+
+## New career reboot prototype
+
+`TNG-Career-Reboot.unitypackage` creates a separate starter neighborhood with David copied from your selected scene fighter. Work a shift, complete two drills, rest and enter a simplified exhibition. The generated career becomes the shared Unity build entry; original scenes stay saved. Offline PlayerPrefs progression only, placeholder scenery/opponent, no live TNGOS replacement until a new Web build is compiled, tested and hosted. Import all files and choose **Tools > TNG RPG Career > Create new career scene** with David selected. See `Assets/BoxingRPG/Career/README.md` in the package for controls, progression checks and limitations.
