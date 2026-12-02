@@ -119,7 +119,7 @@ export default function FighterPortalVideos() {
       });
 
       setMessage(
-        "Video added. Approve it when you want fighters to see it."
+        "Video added. Approve it when you want fighters and members to see it."
       );
 
       await load();
@@ -219,7 +219,7 @@ export default function FighterPortalVideos() {
         sx={{ mt: 0.5, mb: 3 }}
       >
         Control which TNG Boxing YouTube videos
-        fighters can watch inside their portal.
+        fighters and members can watch inside their profiles.
       </Typography>
 
       {error && (

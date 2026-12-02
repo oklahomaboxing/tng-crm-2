@@ -75,6 +75,8 @@ const InvestorCenter = lazy(() => import('./pages/InvestorCenter.jsx'));
 const PartnerPortal = lazy(() => import("./pages/PartnerPortal.jsx"));
 const UserManagement = lazy(() => import("./pages/UserManagement.jsx"));
 const QRReferrals = lazy(() => import("./pages/QRReferrals.jsx"));
+const NexGenShopping = lazy(() => import("./pages/nexgen/NexGenShopping.jsx"));
+const MarketingGrowth = lazy(() => import("./pages/growth/MarketingGrowth.jsx"));
 const MarketingCenter = lazy(() => import("./pages/MarketingCenter.jsx"));
 const TextInbox = lazy(() => import("./pages/TextInbox.jsx"));
 const CallCenter = lazy(() => import("./pages/CallCenter.jsx"));
@@ -917,6 +919,9 @@ return (
       {page === "User Management" && role === "admin" && <UserManagement />}
       {page === "Security Center" && role === "admin" && <SecurityCenter />}
       {page === "QR Referrals" && role !== "rep" && <QRReferrals />}
+
+      {page === "NexGen Nutrition" && role === "admin" && <NexGenShopping admin/>}
+      {page === "Marketing and Growth" && ["admin","staff"].includes(role) && <MarketingGrowth/>}
 
       {page === "Marketing Center" && role === "admin" && (
         <MarketingCenter />

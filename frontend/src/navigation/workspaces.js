@@ -1,5 +1,8 @@
+const GROWTH_PAGES = import.meta.env?.VITE_GROWTH_ENABLED === 'true' ? ['Marketing and Growth'] : [];
 export const ROLE_MENUS = {
   admin: [
+    ...GROWTH_PAGES,
+    ...(import.meta.env?.VITE_NEXGEN_SHOPPING_ENABLED === 'true' ? ['NexGen Nutrition'] : []),
     "Dashboard",
     "System Overview",
     "Call Center",
@@ -41,6 +44,7 @@ export const ROLE_MENUS = {
     "Oklahoma Boxing Clubs",
   ],
   staff: [
+    ...GROWTH_PAGES,
     "Amateur Matchmaker",
     "Announcer & DJ",
     "Member Check-In",
@@ -87,10 +91,12 @@ export const WORKSPACE_GROUPS = [
   { id: 'boxing', label: 'TNG PROMOTIONS', description: 'Fighters, matchmaking, fight cards, contracts and entry.', accent: '#e43852', pages: ['Announcer & DJ', 'Amateur Matchmaker', 'TNG BOXING EVENTS', 'Fight Recap', 'USA Boxing Officials', 'Oklahoma Boxing Clubs', 'Club Inbox', 'Officials Inbox', 'Promoter', 'Event Check-In', 'Fight Calendar', 'Fighter Portal Videos', 'Manager Portal'] },
   { id: 'operations', label: 'FACILITY MANAGEMENT', description: 'Facility bookings, venue messages and event concessions.', accent: '#487e93', pages: ['Venue & Event Bookings', 'Venue Inbox', 'Chef & Concessions'] },
   { id: 'retail', label: 'SHOP & SALES', description: 'Apparel, products, purchases and sales reporting.', accent: '#bb8d40', pages: ['TNG Apparel', 'Sales', 'Products', 'Reports', 'My Sales'] },
-  { id: 'growth', label: 'MARKETING', description: 'Leads, member communication and referral links.', accent: '#8f83d8', pages: ['Text Inbox', 'Call Center', 'Marketing Center', 'Leads', 'QR Referrals'] },
+  { id: 'growth', label: 'MARKETING', description: 'Leads, member communication and referral links.', accent: '#8f83d8', pages: ['NexGen Nutrition', 'Marketing and Growth', 'Text Inbox', 'Call Center', 'Marketing Center', 'Leads', 'QR Referrals'] },
   { id: 'admin', label: 'ADMINISTRATION', description: 'Connections, account security, users and contact cleanup.', accent: '#7896b3', pages: ['Investor Center', 'Clover', 'Duplicate Review', 'User Management', 'Security Center'] },
 ];
 export const WORKSPACE_HINTS = {
+ 'NexGen Nutrition':'Member nutrition shopping lists verified Herbalife catalog ingredients allergens supply quantities budget official storefront referral reporting',
+ 'Marketing and Growth':'Organization brands AI content drafts approvals publishing calendar SEO keyword ideas social growth integrations marketing',
  'TNG RPG':'Earned Not Given boxing role playing game RPG career training combat virtual credits character missions game accounts admin moderation',
  'TNG NeuroLab':'Admin neuroscience research simulated EEG brain waves frequency bands artifacts signal processing sessions virtual control sandbox privacy',
  'Oklahoma Boxing Clubs':'Oklahoma boxing gyms clubs coaches contact person phone email directory',

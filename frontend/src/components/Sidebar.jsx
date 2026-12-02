@@ -42,6 +42,7 @@ import { ROLE_MENUS, WORKSPACE_GROUPS, searchWorkspaces, workspaceGroup } from "
 export { ROLE_MENUS } from "../navigation/workspaces";
 
 const ICONS = {
+  "Marketing and Growth": <CampaignRoundedIcon/>,
   "TNG RPG": <SportsMmaRoundedIcon/>,
   "TNG NeuroLab": <PsychologyRoundedIcon/>,
   "USA Boxing Officials": <GroupsRoundedIcon/>,

@@ -22,6 +22,8 @@ import QrCode2RoundedIcon from "@mui/icons-material/QrCode2Rounded";
 import LogoutRoundedIcon from "@mui/icons-material/LogoutRounded";
 import SportsMmaRoundedIcon from "@mui/icons-material/SportsMmaRounded";
 import ApparelStore from "./ApparelStore.jsx";
+import MemberVideoLibrary from '../components/members/MemberVideoLibrary';
+import MemberNutritionCard from "./nexgen/MemberNutritionCard.jsx";
 import MemberHomeTrainer from "./MemberHomeTrainer.jsx";
 
 const API = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
@@ -45,7 +47,6 @@ function Metric({ label, value, suffix = "" }) {
 
 export default function MemberPortal({ onLogout, previewToken = null }) {
   const [data, setData] = useState(null);
-  const [memberVideos, setMemberVideos] = useState([]);
   const [memberTransactions, setMemberTransactions] = useState([]);
   const [showMembershipCard, setShowMembershipCard] = useState(false);
 
@@ -457,39 +458,6 @@ export default function MemberPortal({ onLogout, previewToken = null }) {
     loadMemberTransactions();
   }, []);
 
-  async function loadMemberVideos() {
-    try {
-      const response = await fetch(
-        `${API}/api/member/me/videos`,
-        {
-          headers: authHeaders(),
-        }
-      );
-
-      const body = await response.json();
-
-      if (!response.ok) {
-        throw new Error(
-          body.detail || "Could not load TNG Video Library."
-        );
-      }
-
-      setMemberVideos(
-        Array.isArray(body.videos) ? body.videos : []
-      );
-    } catch (err) {
-      console.error(
-        "Could not load Member Portal videos:",
-        err
-      );
-      setMemberVideos([]);
-    }
-  }
-
-  useEffect(() => {
-    loadMemberVideos();
-  }, []);
-
   const hasActiveMembership =
     (data?.member?.membership_status || "").toLowerCase() === "active";
 
@@ -637,6 +605,8 @@ export default function MemberPortal({ onLogout, previewToken = null }) {
         </Container>
       </Box>
 
+      <MemberNutritionCard token={memberToken()}/>
+      <Container maxWidth="lg" sx={{mt:2}}><Button variant="outlined" onClick={()=>document.getElementById('member-video-library')?.scrollIntoView({behavior:'smooth',block:'start'})}>Open Video Library</Button></Container>
       <Container maxWidth="lg" sx={{ pt: 4 }}>
         <Grid container spacing={3}>
           <Grid item xs={12} md={7}>
@@ -1151,141 +1121,7 @@ export default function MemberPortal({ onLogout, previewToken = null }) {
           </Grid>
 
 
-          <Grid item xs={12}>
-            <Card sx={{ borderRadius: 4 }}>
-              <CardContent sx={{ p: 3 }}>
-                <Typography
-                  variant="h5"
-                  fontWeight={900}
-                >
-                  TNG Video Library
-                </Typography>
-
-                <Typography
-                  color="text.secondary"
-                  sx={{ mt: 0.5, mb: 2.5 }}
-                >
-                  Training, fights, events and approved
-                  TNG Boxing videos.
-                </Typography>
-
-                {!memberVideos.length ? (
-                  <Box
-                    sx={{
-                      p: 4,
-                      textAlign: "center",
-                      border: "2px dashed #ddd",
-                      borderRadius: 3,
-                      color: "text.secondary",
-                    }}
-                  >
-                    No approved videos available yet.
-                  </Box>
-                ) : (
-                  <Grid container spacing={2}>
-                    {memberVideos.map((video) => (
-                      <Grid
-                        item
-                        xs={12}
-                        sm={6}
-                        lg={4}
-                        key={video.id}
-                      >
-                        <Card
-                          variant="outlined"
-                          sx={{
-                            borderRadius: 3,
-                            overflow: "hidden",
-                            height: "100%",
-                          }}
-                        >
-                          <Box
-                            sx={{
-                              position: "relative",
-                              paddingTop: "56.25%",
-                              bgcolor: "#000",
-                            }}
-                          >
-                            <iframe
-                              src={`https://www.youtube.com/embed/${video.youtube_video_id}`}
-                              title={
-                                video.title ||
-                                "TNG Boxing Video"
-                              }
-                              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                              allowFullScreen
-                              style={{
-                                position: "absolute",
-                                inset: 0,
-                                width: "100%",
-                                height: "100%",
-                                border: 0,
-                              }}
-                            />
-                          </Box>
-
-                          <CardContent>
-                            <Typography
-                              fontWeight={900}
-                            >
-                              {video.title ||
-                                "TNG Boxing Video"}
-                            </Typography>
-
-                            {(video.event_name ||
-                              video.category) && (
-                              <Typography
-                                variant="body2"
-                                color="text.secondary"
-                                sx={{ mt: 1 }}
-                              >
-                                {video.event_name || ""}
-                                {video.event_name &&
-                                video.category
-                                  ? " - "
-                                  : ""}
-                                {video.category || ""}
-                              </Typography>
-                            )}
-
-                            {video.fighter_names && (
-                              <Typography
-                                variant="body2"
-                                sx={{
-                                  mt: 1,
-                                  fontWeight: 700,
-                                }}
-                              >
-                                {video.fighter_names}
-                              </Typography>
-                            )}
-
-                            {video.youtube_url && (
-                              <Button
-                                component="a"
-                                href={video.youtube_url}
-                                target="_blank"
-                                rel="noreferrer"
-                                color="error"
-                                variant="outlined"
-                                size="small"
-                                sx={{
-                                  mt: 2,
-                                  fontWeight: 900,
-                                }}
-                              >
-                                Watch on YouTube
-                              </Button>
-                            )}
-                          </CardContent>
-                        </Card>
-                      </Grid>
-                    ))}
-                  </Grid>
-                )}
-              </CardContent>
-            </Card>
-          </Grid>
+          <Grid item xs={12}><MemberVideoLibrary token={memberToken()}/></Grid>
 
           <Grid item xs={12}>
             {!hasActiveMembership ? (

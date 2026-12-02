@@ -21,6 +21,7 @@ const related={
  'My Sales':[],
  'Text Inbox':['Members','Call Center','Marketing Center'],
  'Call Center':['Text Inbox','Leads','Members','TNG BOXING EVENTS'],
+ 'Marketing and Growth':['Marketing Center','Leads','QR Referrals'],
  'Marketing Center':['Members','Text Inbox','Leads','QR Referrals'],
  Leads:['Marketing Center','Call Center','QR Referrals'],
  'QR Referrals':['Leads','Marketing Center','Members'],

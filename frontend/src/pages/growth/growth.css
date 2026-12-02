@@ -1,0 +1,251 @@
+.growth-workspace {
+  color: #e9eef9;
+  background:
+    radial-gradient(ellipse at top right, #143a4138, transparent 45%), #0b101c;
+  padding: clamp(16px, 2.5vw, 32px);
+  border-radius: 20px;
+  min-width: 0;
+  --growth-accent: #ed2546;
+  color-scheme: dark;
+}
+.growth-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 28px;
+}
+.growth-header h1 {
+  font-size: clamp(26px, 3vw, 40px);
+  letter-spacing: -1px;
+  margin: 8px 0;
+}
+.growth-header p {
+  color: #a5b0c7;
+  margin: 0;
+}
+.growth-eyebrow {
+  font-size: 11px;
+  letter-spacing: 2.5px;
+  color: #5be0c4;
+  font-weight: 800;
+}
+.growth-workspace .growth-card {
+  background: #111a2b;
+  color: #e9eef9;
+  border: 1px solid #263047;
+  box-shadow: none;
+  margin-bottom: 20px;
+  border-radius: 14px;
+}
+.growth-workspace .MuiInputBase-root,
+.growth-workspace .MuiInputLabel-root {
+  color: #c4cfe4;
+}
+.growth-workspace .MuiOutlinedInput-notchedOutline {
+  border-color: #465168;
+}
+.growth-workspace .MuiButton-root {
+  color: #a5e9df;
+}
+.growth-workspace .MuiButton-contained {
+  color: white;
+  background: #bd1634;
+}
+.growth-workspace .MuiButton-root.Mui-disabled {
+  color: #77839a;
+}
+.growth-workspace .MuiChip-root {
+  color: #c4cfe4;
+}
+.growth-workspace .MuiCheckbox-root {
+  color: #9eaec6;
+}
+.growth-workspace .MuiFormHelperText-root {
+  color: #a5b0c7;
+}
+.growth-selectors {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: 22px;
+}
+.growth-selectors > .MuiTextField-root {
+  width: 240px;
+  flex: 1;
+  min-width: 160px;
+}
+.growth-tabs {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 0 0 14px;
+  margin-bottom: 18px;
+}
+.growth-tabs button {
+  font: inherit;
+  font-size: 13px;
+  white-space: nowrap;
+  background: #141e30;
+  color: #a5b0c7;
+  border: 1px solid #263047;
+  padding: 11px 16px;
+  border-radius: 9px;
+  cursor: pointer;
+}
+.growth-tabs button[aria-current="page"] {
+  background: #311c2c;
+  border-color: var(--growth-accent);
+  color: #fff;
+}
+.growth-tabs button:focus-visible {
+  outline: 2px solid #5be0c4;
+  outline-offset: 2px;
+}
+.growth-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 22px;
+}
+.growth-kpis > div {
+  background: linear-gradient(145deg, #19253b, #101827);
+  padding: 20px;
+  border: 1px solid #29374e;
+  border-radius: 14px;
+}
+.growth-kpis strong {
+  display: block;
+  font-size: 38px;
+  margin: 10px 0;
+  color: #fff;
+}
+.growth-kpis span,
+.growth-unavailable span {
+  font-size: 14px;
+  color: #b9c5dd;
+}
+.growth-workspace small {
+  color: #a5b0c7;
+  font-size: 11px;
+}
+.growth-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  align-items: start;
+}
+.growth-grid > * {
+  min-width: 0;
+}
+.growth-unavailable {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 20px;
+}
+.growth-unavailable strong {
+  display: block;
+  font-size: 28px;
+  color: #7e8da8;
+}
+.growth-unavailable small {
+  display: block;
+}
+.growth-section-heading {
+  display: flex;
+  gap: 18px;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+.growth-range {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+.growth-range > .MuiTextField-root {
+  width: 170px;
+}
+.growth-item {
+  padding: 17px;
+  border: 1px solid #2c3850;
+  border-radius: 10px;
+  margin: 14px 0;
+  overflow-wrap: anywhere;
+}
+.growth-item h3 {
+  font-size: 17px;
+  margin: 12px 0;
+}
+.growth-item p {
+  color: #b9c5dd;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.growth-copy {
+  white-space: pre-wrap;
+  max-height: 240px;
+  overflow: auto;
+}
+.growth-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.growth-empty {
+  padding: 24px 0;
+  color: #a5b0c7;
+}
+.growth-history {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.growth-workspace a {
+  color: #5be0c4;
+}
+.growth-calendar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 14px;
+}
+.growth-item time {
+  font-size: 13px;
+  color: #5be0c4;
+}
+@media (max-width: 900px) {
+  .growth-grid {
+    grid-template-columns: 1fr;
+  }
+  .growth-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 480px) {
+  .growth-workspace {
+    padding: 14px;
+    border-radius: 12px;
+  }
+  .growth-kpis {
+    gap: 8px;
+  }
+  .growth-kpis > div {
+    padding: 13px;
+  }
+  .growth-selectors > .MuiTextField-root {
+    width: 100%;
+  }
+  .growth-header .MuiChip-root {
+    max-width: 100%;
+  }
+  .growth-range > .MuiTextField-root {
+    width: 100%;
+  }
+}
+
+.growth-workspace .MuiInputBase-root {
+  background-color: #142035 !important;
+}

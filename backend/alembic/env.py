@@ -20,6 +20,8 @@ if config.config_file_name is not None:
 # target_metadata = mymodel.Base.metadata
 from app.database import Base
 from app.database import DATABASE_URL
+from app.nexgen import models as nexgen_models
+from app.social_growth import models as growth_models
 from app.rpg import models as rpg_models
 from app import models
 from app.academy import models as academy_models

@@ -1,3 +1,4 @@
+import MemberVideoLibrary from '../components/members/MemberVideoLibrary';
 import AssignMembershipDialog from '../components/members/AssignMembershipDialog';
 import { memberDate, membershipCategory } from "../utils/membershipStatus";
 import { simpleMemberNumber } from "../utils/memberNumber";
@@ -502,7 +503,7 @@ export default function MemberProfile({ member, onBack }) {
       <Card sx={{ borderRadius: 3, mb: 3 }}>
         <CardContent>
           <Stack direction="row" spacing={1} flexWrap="wrap">
-            {["Profile", "Attendance", "Payments"].map((item) => (
+            {["Profile", "Attendance", "Payments", "Video Library"].map((item) => (
               <Button key={item} color="error"
                 variant={tab === item ? "contained" : "outlined"}
                 onClick={() => setTab(item)} sx={{ mb: 1 }}>
@@ -590,6 +591,8 @@ export default function MemberProfile({ member, onBack }) {
           </Grid>
         </Grid>
       )}
+
+      {tab === "Video Library" && <MemberVideoLibrary memberId={memberData.id}/>}
 
       {tab === "Attendance" && (
         <InfoCard title="Attendance History">

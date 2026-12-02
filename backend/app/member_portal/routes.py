@@ -1121,6 +1121,17 @@ def member_portal_videos(
     # Require a real linked member account.
     member_account_for_user(db, user)
 
+    return approved_member_video_library(db)
+
+
+@router.get('/admin/{member_id}/videos')
+def admin_member_video_library(member_id:int,db:Session=Depends(get_db),user:User=Depends(current_user)):
+    require_admin(user)
+    if not db.get(Member,member_id):raise HTTPException(404,'Member profile not found')
+    return approved_member_video_library(db)
+
+
+def approved_member_video_library(db):
     rows = (
         db.query(FighterPortalVideo)
         .filter(

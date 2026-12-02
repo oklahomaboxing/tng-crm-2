@@ -406,6 +406,12 @@ app.include_router(discovery_router)
 app.include_router(scouting_router)
 from .clover_pos.routes import router as clover_pos_router
 app.include_router(clover_pos_router)
+if os.getenv('GROWTH_ENABLED', '0') == '1':
+    from .social_growth.routes import router as social_growth_router
+    app.include_router(social_growth_router)
+if os.getenv('NEXGEN_SHOPPING_ENABLED', '0') == '1':
+    from .nexgen.routes import router as nexgen_router
+    app.include_router(nexgen_router)
 from .marketing.sms import router as marketing_sms_router
 app.include_router(marketing_sms_router)
 app.include_router(build_security_router())
