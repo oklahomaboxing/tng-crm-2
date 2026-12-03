@@ -1,8 +1,8 @@
-# Marketing and Growth — development handoff
+# Marketing and Growth — operational handoff
 
 ## Delivered foundation
 
-A development-only, modular `/api/growth` service and `/#/marketing-and-growth` workspace. Reuses TNGOS users, JWT revocation and staff checks; module organizations and memberships provide explicit isolation. The older Marketing Center and its SMS/email sends remain separate and unchanged.
+A feature-gated, modular `/api/growth` service and `/#/marketing-and-growth` workspace. Reuses TNGOS users, JWT revocation and staff checks; module organizations and memberships provide explicit isolation. The older Marketing Center and its SMS/email sends remain separate and unchanged.
 
 Functional: organizations, initial six TNG brands, brand voice/audience/market/website/color editing, owner-managed staff memberships, public-brief draft generation, versioned library/history, submit/approve/request changes/archive, manual publishing plans, campaign briefs, keyword ideas, actual workflow chart/date filters, assisted/manual modes, emergency-pause configuration, monthly AI attempt limits, audit events and integration capability declarations. Edits reset approval and cancel the prior plan. Stale/concurrent mutations use conditional version updates. Reads/writes always scope IDs by organization; even global admin does not bypass membership.
 
