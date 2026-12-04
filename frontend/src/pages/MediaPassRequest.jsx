@@ -184,7 +184,9 @@ export default function MediaPassRequest() {
               <>
                 <p>
                   {payment
-                    ? "Payment has not yet been verified. A checkout return does not confirm payment. Approval and QR delivery follow verified payment."
+                    ? payment.payment_status === "paid"
+                      ? "Payment is recorded, but your application needs staff review before a pass can be issued. Contact TNG; do not pay again."
+                      : "Payment has not yet been verified. A checkout return does not confirm payment. Approval and QR delivery follow verified payment."
                     : "If this email already has an application, your original request is retained. Use your original payment session or contact TNG for assistance."}
                 </p>
                 {payment?.checkout_url && (
