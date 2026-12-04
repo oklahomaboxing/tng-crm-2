@@ -334,6 +334,10 @@ def inquire(
         raise HTTPException(
             409, "This partnership page is not accepting inquiries yet."
         )
+    return record_interest(db, body, row, event_id, PartnershipLead)
+
+
+def record_interest(db, body, row, event_id, model):
     if body.website_confirmation:
         return {"received": True}
     if not body.consent:
@@ -354,7 +358,7 @@ def inquire(
     fingerprint = hashlib.sha256(
         json.dumps(values, sort_keys=True).encode()
     ).hexdigest()
-    existing = db.query(PartnershipLead).filter_by(request_key=body.request_key).first()
+    existing = db.query(model).filter_by(request_key=body.request_key).first()
     if existing:
         if existing.payload_hash != fingerprint:
             raise HTTPException(
@@ -362,7 +366,7 @@ def inquire(
                 "This inquiry was already submitted. Refresh to send a different inquiry.",
             )
         return {"received": True}
-    lead = PartnershipLead(
+    lead = model(
         event_id=event_id,
         request_key=body.request_key,
         payload_hash=fingerprint,
@@ -381,9 +385,7 @@ def inquire(
         db.commit()
     except IntegrityError:
         db.rollback()
-        existing = (
-            db.query(PartnershipLead).filter_by(request_key=body.request_key).first()
-        )
+        existing = db.query(model).filter_by(request_key=body.request_key).first()
         if not existing or existing.payload_hash != fingerprint:
             raise HTTPException(409, "Please refresh and try again")
     return {"received": True}

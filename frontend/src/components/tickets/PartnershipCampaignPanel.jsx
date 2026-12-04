@@ -49,6 +49,7 @@ function Lead({ lead, save }) {
     >
       <Stack spacing={1}>
         <Typography fontWeight={800}>
+          {lead.general ? "Company-wide · " : ""}
           {lead.business_name} · {lead.kind}
         </Typography>
         <Typography>
@@ -81,7 +82,9 @@ function Lead({ lead, save }) {
             value={notes}
             onChange={(e) => setNotes(e.target.value.slice(0, 2000))}
           />
-          <Button onClick={() => save(lead.id, status, notes)}>Save</Button>
+          <Button onClick={() => save(lead.id, status, notes, lead.general)}>
+            Save
+          </Button>
         </Stack>
       </Stack>
     </Box>
@@ -98,12 +101,16 @@ export default function PartnershipCampaignPanel({ eventId }) {
   const base = `/api/events/${eventId}/partners`;
   async function load() {
     try {
-      const [campaign, inquiries] = await Promise.all([
+      const [campaign, inquiries, general] = await Promise.all([
         call(base + "/draft"),
         call(base + "/leads"),
+        call("/api/partnerships/leads"),
       ]);
       setData(campaign);
-      setLeads(inquiries);
+      setLeads([
+        ...inquiries,
+        ...general.map((lead) => ({ ...lead, general: true })),
+      ]);
       setDirty(false);
       setConfirm(false);
       setError("");
@@ -161,9 +168,13 @@ export default function PartnershipCampaignPanel({ eventId }) {
       setBusy(false);
     }
   }
-  async function review(id, status, notes) {
+  async function review(id, status, notes, general) {
     try {
-      await call(base + `/leads/${id}`, "PUT", { status, notes });
+      await call(
+        (general ? "/api/partnerships" : base) + `/leads/${id}`,
+        "PUT",
+        { status, notes },
+      );
       await load();
       setMessage("Inquiry updated. No invoice or outreach was sent.");
     } catch (e) {
@@ -186,11 +197,19 @@ export default function PartnershipCampaignPanel({ eventId }) {
     <Card sx={{ my: 3 }}>
       <CardContent>
         <Stack spacing={2}>
-          <Typography variant="h5">Sponsor & Vendor Interest Page</Typography>
+          <Typography variant="h5">Event-specific Sponsor & Vendor Page</Typography>
+          <Button
+            component="a"
+            href="/partners"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Open company-wide Facebook page
+          </Button>
           <Alert severity={data?.published ? "success" : "warning"}>
             {data?.published
               ? "Approved and published"
-              : "Draft — not live. Review the preview and approve before sharing."}
+              : "This event page is still a draft. The company-wide Facebook page is separate."}
           </Alert>
           {error && <Alert severity="error">{error}</Alert>}
           {message && <Alert severity="info">{message}</Alert>}
@@ -365,7 +384,7 @@ export default function PartnershipCampaignPanel({ eventId }) {
               </Typography>
               {leads.map((lead) => (
                 <Lead
-                  key={`${lead.id}-${lead.status}-${lead.notes}`}
+                  key={`${lead.general ? "general" : "event"}-${lead.id}-${lead.status}-${lead.notes}`}
                   lead={lead}
                   save={review}
                 />

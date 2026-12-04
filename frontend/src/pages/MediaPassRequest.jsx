@@ -8,7 +8,9 @@ const keyFor = (id) => `tng-media-checkout-${id}`;
 function sessionKey(id) {
   let key = sessionStorage.getItem(keyFor(id));
   if (!key) {
-    key = crypto.randomUUID().replace(/-/g, "");
+    key = Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) =>
+      byte.toString(16).padStart(2, "0"),
+    ).join("");
     sessionStorage.setItem(keyFor(id), key);
   }
   return key;

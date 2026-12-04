@@ -1,6 +1,6 @@
 # Sponsor/vendor interest page — owner review required
 
-Status: **draft only; not deployed or published**. No Facebook post, external outreach, live application or invoice has been sent by this work.
+Status: **owner approved publication on December 4, 2026**. The company-wide Facebook link is `/partners`; it accepts inquiries without assigning a fictional event. Event-specific pages retain their separate draft/approval gate. No Facebook post, external outreach or invoice is sent automatically.
 
 A public event-specific page at `/events/{event_id}/partners` offers:
 
@@ -31,3 +31,7 @@ The disposable local fixture uses only a test database, an event with date/venue
 ## Validation
 
 Six sponsor/vendor backend regressions pass on temporary SQLite and dedicated local PostgreSQL. Media/form/core checks pass (42 tests), ticketing/media/partnership regressions pass (49 tests), and all 134 frontend tests pass. The production frontend build passes. Desktop/mobile browser checks verify pricing, tier selection, no horizontal overflow, private-draft labeling and disabled preview submissions. An intercepted mobile public-form simulation verifies vendor inquiry selection and confirmation without submitting a real inquiry.
+
+## Company-wide publication
+
+The owner approved the reviewed default tiers and $150 booth pricing. `/partners` uses `/api/partnerships/public` and `/api/partnerships/inquire`, with the same reviewed template and server-side validation as event campaigns. Date and venue stay “to be confirmed.” General inquiries are stored separately in `general_partnership_leads` with a nullable event association and appear in the sponsor/vendor panel marked Company-wide. Administrator/staff review endpoints are authenticated. Set `PARTNERSHIP_PUBLIC_ENABLED=0` in backend runtime configuration to close company-wide inquiries without deleting leads. No old sponsor names are added without a selected, approved source.

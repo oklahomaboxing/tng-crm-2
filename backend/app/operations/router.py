@@ -110,3 +110,6 @@ router.include_router(event_budget_router)
 
 from app.events.partnership_interest import router as partnership_interest_router
 router.include_router(partnership_interest_router)
+
+from app.events.general_partnerships import router as general_partnerships_router
+router.include_router(general_partnerships_router)

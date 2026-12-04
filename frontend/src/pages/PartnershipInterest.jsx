@@ -23,7 +23,11 @@ export default function PartnershipInterest() {
   const [tier, setTier] = useState("contender"),
     [busy, setBusy] = useState(false),
     [done, setDone] = useState(false);
-  const [requestKey] = useState(() => crypto.randomUUID().replace(/-/g, ""));
+  const [requestKey] = useState(() =>
+    Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) =>
+      byte.toString(16).padStart(2, "0"),
+    ).join(""),
+  );
   const [form, setForm] = useState({
     name: "",
     business_name: "",
@@ -36,7 +40,9 @@ export default function PartnershipInterest() {
   useEffect(() => {
     let alive = true;
     fetch(
-      `${API}/api/events/${eventId}/partners/${preview ? "draft" : "public"}`,
+      eventId
+        ? `${API}/api/events/${eventId}/partners/${preview ? "draft" : "public"}`
+        : `${API}/api/partnerships/public`,
       {
         cache: "no-store",
         ...(preview
@@ -80,7 +86,9 @@ export default function PartnershipInterest() {
     setError("");
     try {
       const response = await fetch(
-        `${API}/api/events/${eventId}/partners/inquire`,
+        eventId
+          ? `${API}/api/events/${eventId}/partners/inquire`
+          : `${API}/api/partnerships/inquire`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
