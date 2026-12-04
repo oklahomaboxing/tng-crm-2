@@ -8,7 +8,8 @@ const money = (cents) =>
   (cents / 100).toLocaleString("en-US", {
     style: "currency",
     currency: "USD",
-    maximumFractionDigits: 0,
+    minimumFractionDigits: cents % 100 ? 2 : 0,
+    maximumFractionDigits: 2,
   });
 export default function PartnershipInterest() {
   const eventId = window.location.pathname.match(

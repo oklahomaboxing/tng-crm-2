@@ -27,3 +27,7 @@ New isolated tables: `event_partnership_campaigns`, `event_partnership_leads`. P
 ## Review preview
 
 The disposable local fixture uses only a test database, an event with date/venue **to be confirmed**, no historical sponsor examples, and blank external provider credentials. It injects a fake staff identity for its local draft GET only; this code lives outside the repository/application. The preview clearly labels itself private/unpublished and disables form submission. Production has no such bypass.
+
+## Validation
+
+Six sponsor/vendor backend regressions pass on temporary SQLite and dedicated local PostgreSQL. Media/form/core checks pass (42 tests), ticketing/media/partnership regressions pass (49 tests), and all 134 frontend tests pass. The production frontend build passes. Desktop/mobile browser checks verify pricing, tier selection, no horizontal overflow, private-draft labeling and disabled preview submissions. An intercepted mobile public-form simulation verifies vendor inquiry selection and confirmation without submitting a real inquiry.
