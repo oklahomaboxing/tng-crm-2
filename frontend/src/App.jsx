@@ -54,6 +54,7 @@ const DuplicateReview = lazy(() => import("./pages/DuplicateReview.jsx"));
 const TNGAcademy = lazy(() => import("./pages/academy/TNGAcademy.jsx"));
 const Matchmaker = lazy(() => import("./pages/Matchmaker.jsx"));
 const ManagerPortal = lazy(() => import("./pages/ManagerPortal.jsx"));
+const PartnershipInterest = lazy(() => import("./pages/PartnershipInterest.jsx"));
 const MediaPassRequest = lazy(() => import("./pages/MediaPassRequest.jsx"));
 const PublicSellerTickets = lazy(() => import("./pages/PublicSellerTickets.jsx"));
 const PublicTicketCheckout = lazy(() => import("./pages/PublicTicketCheckout.jsx"));
@@ -156,6 +157,7 @@ function RootEntry() {
   if(phoneTicketEvent!==null)return <PublicSellerTickets phoneEventId={phoneTicketEvent}/>;
   const publicSellerCode=ticketSellerFromLocation(window.location);
   if(publicSellerCode!==null)return <PublicSellerTickets sellerCode={publicSellerCode}/>;
+  if (/^\/events\/\d+\/partners\/?$/.test(window.location.pathname)) return <PartnershipInterest />;
   if (/^\/events\/\d+\/media\/?$/.test(window.location.pathname)) return <MediaPassRequest />;
   if (/^\/(?:kiosk\/checkin|check-in)\/?$/.test(window.location.pathname)) return <CheckinKiosk />;
   const isFighterPreview =

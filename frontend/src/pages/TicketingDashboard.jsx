@@ -1,3 +1,4 @@
+import PartnershipCampaignPanel from '../components/tickets/PartnershipCampaignPanel.jsx';
 import {publicTicketUrl} from '../services/ticketLinks';
 import MediaPassPanel from '../components/tickets/MediaPassPanel.jsx';
 import {CommissionReportPanel} from '../components/tickets/CommissionReports.jsx';
@@ -637,6 +638,7 @@ const [ticketTypes, setTicketTypes] = useState([]);
         </button>
       </div>
 
+      {eventId && <PartnershipCampaignPanel key={`partners-${eventId}`} eventId={eventId}/>}
       {eventId && <MediaPassPanel key={`media-${eventId}`} eventId={eventId}/>}
       {eventId && <CommissionReportPanel key={eventId} eventId={eventId}/>}
       {eventId && summary?.state_athletic_commission && <section aria-label="Oklahoma State Athletic Commission" style={{ marginTop: 24, padding: 22, border: '1px solid #d71920', borderRadius: 12, background: '#fff8f8' }}>

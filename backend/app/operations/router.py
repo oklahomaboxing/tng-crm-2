@@ -107,3 +107,6 @@ from app.events.show_control import router as show_control_router
 router.include_router(show_control_router)
 from app.events.budget import router as event_budget_router
 router.include_router(event_budget_router)
+
+from app.events.partnership_interest import router as partnership_interest_router
+router.include_router(partnership_interest_router)
