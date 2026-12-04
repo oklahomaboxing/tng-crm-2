@@ -180,6 +180,7 @@ def draft(
     return {
         **campaign_data(row, event),
         "previous_partner_candidates": previous_candidates(db),
+        "saved": db.get(PartnershipCampaign, event_id) is not None,
     }
 
 

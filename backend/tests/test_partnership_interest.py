@@ -74,6 +74,11 @@ class PartnershipInterestTests(unittest.TestCase):
     def test_no_public_draft_or_inquiries_before_approval(self):
         self.event()
         self.assertEqual(self.client.get(self.base + "/public").status_code, 404)
+        self.assertFalse(
+            self.client.get(self.base + "/draft", headers=self.headers()).json()[
+                "saved"
+            ]
+        )
         self.assertEqual(self.client.get(self.base + "/draft").status_code, 401)
         for role in ("member", "fighter", "rep"):
             self.assertEqual(
@@ -95,6 +100,11 @@ class PartnershipInterestTests(unittest.TestCase):
         self.assertEqual(self.db.query(PartnershipLead).count(), 0)
         self.assertEqual(self.save().status_code, 200)
         self.assertFalse(self.db.query(PartnershipCampaign).one().published)
+        self.assertTrue(
+            self.client.get(self.base + "/draft", headers=self.headers()).json()[
+                "saved"
+            ]
+        )
         self.assertEqual(self.client.get(self.base + "/public").status_code, 404)
 
     def test_only_admin_approves_exact_saved_version_and_edits_unpublish(self):

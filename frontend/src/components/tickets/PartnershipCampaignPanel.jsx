@@ -273,7 +273,7 @@ export default function PartnershipCampaignPanel({ eventId }) {
               <Stack direction="row" flexWrap="wrap" gap={1}>
                 <Button
                   variant="contained"
-                  disabled={busy || !dirty}
+                  disabled={busy || (!dirty && data.saved)}
                   onClick={save}
                 >
                   Save draft
@@ -314,7 +314,13 @@ export default function PartnershipCampaignPanel({ eventId }) {
                     <Button
                       color="success"
                       variant="contained"
-                      disabled={!confirm || dirty || busy || data.published}
+                      disabled={
+                        !confirm ||
+                        dirty ||
+                        busy ||
+                        data.published ||
+                        !data.saved
+                      }
                       onClick={() => publish(true)}
                     >
                       Approve & Publish
