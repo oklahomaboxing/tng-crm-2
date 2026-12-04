@@ -3500,6 +3500,11 @@ async def clover_webhook(request: Request, db: Session = Depends(get_db)):
             "message": f"Ignored non-payment event: {event_type}",
         }
 
+    from app.events.media_payments import process_media_payment
+    media_result = process_media_payment(db, str(hosted_checkout_id or checkout_id or ""), payment_id, webhook_status)
+    if media_result is not None:
+        return media_result
+
     if webhook_status in ["DECLINED", "FAILED"]:
         from app.ticketing.models import TicketPaymentFailure
         failed_reference = str(hosted_checkout_id or checkout_id or "")

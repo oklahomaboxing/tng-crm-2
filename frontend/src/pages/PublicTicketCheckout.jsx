@@ -456,7 +456,7 @@ export default function PublicTicketCheckout({eventId: portalEventId,sellerCode:
                 >
                   <h2>
                     {
-                      ticket.ticket_number
+                      [ticket.ticket_type_name, ticket.ticket_number].filter(Boolean).join(' · ')
                     }
                   </h2>
 

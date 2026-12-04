@@ -170,6 +170,7 @@ def scan_ticket(db: Session, event_id: int, raw_token: str, scanned_by_user_id: 
         "ticket_number": ticket.ticket_number,
         "status": ticket.status,
         "ticket_type_id": ticket.ticket_type_id,
+        "ticket_type_name": db.get(EventTicketType, ticket.ticket_type_id).name,
         "scanned_at": ticket.scanned_at.isoformat() if ticket.scanned_at else None,
     }
 

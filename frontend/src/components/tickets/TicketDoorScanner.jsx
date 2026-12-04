@@ -269,6 +269,7 @@ export default function TicketDoorScanner({ eventId, mode = "checkin" }) {
           </div>
 
           {result.payment_recorded===false && <p>Owner-authorized offline ticket admitted. Cash sale still needs reconciliation.</p>}
+          {result.ticket_type_name && <strong>{result.ticket_type_name}</strong>}
           {result.ticket_number && (
             <strong>
               {

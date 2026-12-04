@@ -31,6 +31,7 @@ export default function TicketScanner({ eventId }) {
         <div>
           <strong>{result.ok ? "ADMIT" : "DO NOT ADMIT"}</strong>
           <div>{result.result}</div>
+          {result.ticket_type_name && <strong>{result.ticket_type_name}</strong>}
           {result.ticket_number && <div>{result.ticket_number}</div>}
         </div>
       )}

@@ -1,0 +1,17 @@
+# Paid fight media passes
+
+The existing public `/events/{id}/media` form now submits the application and opens Clover hosted checkout. Price is fixed server-side at **USD $60 per person**; the people field is the number of passes, so two passes cost $120. Staff opens/closes this form with the existing media settings.
+
+A signed, merchant-matched Clover PAYMENT/APPROVED callback binds the checkout and payment IDs. The server reads the merchant's authoritative v3 payment record, requiring the full expected amount, SUCCESS, USD if supplied, and no refund/void evidence. Only then does a pending application become approved. It creates an inactive, non-public Media Pass ticket type with no commission and an ordinary paid ticket order. Existing QR signing, encrypted storage, email queue/retry and single-use event scanner are reused. Each person's pass says **Media Pass** in the email, ticket view and scanner result. No SMS is sent from this form.
+
+The return page polls with a random per-event browser-session secret; a success query parameter never approves payment. It offers the authenticated ticket link after issuance. Retried submissions with the same secret reuse checkout; another browser cannot retrieve an applicant's checkout or ticket by guessing an email. Existing legacy applications are retained; staff must handle their payment separately. Losing browser session storage requires staff assistance or the delivered email.
+
+Requirements: existing CLOVER_MERCHANT_ID, CLOVER_ECOMMERCE_PRIVATE_KEY (or CLOVER_API_TOKEN), CLOVER_API_TOKEN with merchant payment-read access, CLOVER_WEBHOOK_SECRET, TICKET_QR_SECRET, RESEND_API_KEY and TICKET_FROM_EMAIL. Existing Clover webhook must continue posting to `/api/clover/webhook`. Customer notification delivery failures are recorded and retried with the existing delivery worker; payment/issuance remains committed. Provider acceptance is not proof of inbox delivery.
+
+`event_media_payments` is a new isolated table. Production's existing metadata.create_all startup creates it; do not run or stamp the historical Alembic chain on an unmanaged production schema. An explicit migration is supplied for migration-managed installs.
+
+Timeout/ambiguous checkout creation blocks another creation until staff reconciles it. Explicit Clover 4xx rejection permits retry. No live charges or customer messages are sent by regression tests. Media payment totals do not include additional platform fees. Venue/commission requirements remain applicable.
+
+Staff declining/resetting a paid application voids unused passes; simply changing status back does not reactivate a revoked QR. Signed REFUNDED/VOIDED notifications suspend access, but Clover webhook coverage for those event types is not assumed: staff must also revoke access when processing refunds through Clover. This change does not initiate refunds. Duplicate callbacks never undo staff decisions. A declined application paid in flight is recorded paid but receives no admission; staff must resolve/refund it.
+
+Tests cover checkout quantity/price, no issuance before verified payment, signature enforcement, underpayment/currency/refund rejection, duplicate callback idempotency, browser-session privacy, ambiguous creation retries, staff revocation and single-use labeled check-in. Run `PYTHONPATH=backend:backend/tests ...python -B -m unittest test_media_payments test_event_media test_stabilization -q` using test-only credentials/database.

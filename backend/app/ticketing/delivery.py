@@ -4,7 +4,7 @@ import re
 from datetime import datetime, timedelta
 from urllib.parse import urlencode
 
-from .models import TicketDelivery, IssuedTicket, TicketOrder
+from .models import TicketDelivery, IssuedTicket, TicketOrder, EventTicketType
 from .security import order_access_token
 
 
@@ -82,6 +82,7 @@ def deliver_order(db, order, force=True):
             else:
                 result = send_ticket_email(order.buyer_email, event.name, order.receipt_number,
                     [{"ticket_number": t.ticket_number, "status": t.status, "price_cents": t.price_cents,
+                      "ticket_type_name": db.get(EventTicketType, t.ticket_type_id).name,
                       "qr_png_base64": generate_ticket_qr_base64(t.qr_token_encrypted)} for t in tickets],
                     order.total_cents)
                 provider_id = result.get("id") if isinstance(result, dict) else None

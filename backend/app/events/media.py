@@ -52,6 +52,7 @@ class Application(BaseModel):
     coverage:str=Field(default='',max_length=2000)
     referred_by:str=Field(default='',max_length=160)
     acknowledge:bool
+    checkout_key:str|None=Field(default=None,min_length=32,max_length=100,pattern=r"^[A-Za-z0-9_-]+$")
     website_confirmation:str=Field(default='',max_length=500)
     @field_validator('name','outlet')
     @classmethod
@@ -92,14 +93,19 @@ def apply(event_id:int,body:Application,request:Request,response:Response,db=Dep
     response.headers['Cache-Control']='no-store'
     if body.website_confirmation:return {'received':True}
     email=str(body.email).strip().casefold()
-    if db.query(MediaApplication.id).filter_by(event_id=event_id,email=email).first():return {'received':True}
+    existing=db.query(MediaApplication).filter_by(event_id=event_id,email=email).first()
+    if existing:
+        from .media_payments import application_checkout
+        return application_checkout(db,existing,body.checkout_key,existing=True)
     row=MediaApplication(event_id=event_id,name=body.name,email=email,phone=body.phone,outlet=body.outlet,role=body.role,website=body.website,team_size=body.team_size,coverage=body.coverage.strip(),referred_by=body.referred_by.strip())
     db.add(row)
     try:db.commit()
     except IntegrityError:
         db.rollback()
         if not db.query(MediaApplication.id).filter_by(event_id=event_id,email=email).first():raise
-    return {'received':True}
+        return {'received':True}
+    from .media_payments import application_checkout
+    return application_checkout(db,row,body.checkout_key)
 class SettingsBody(BaseModel):enabled:bool
 @router.put('/{event_id}/media/settings')
 def settings(event_id:int,body:SettingsBody,db=Depends(get_db),user=Depends(staff_user)):
@@ -111,8 +117,9 @@ def settings(event_id:int,body:SettingsBody,db=Depends(get_db),user=Depends(staf
 @router.get('/{event_id}/media/requests')
 def requests(event_id:int,response:Response,db=Depends(get_db),user=Depends(staff_user)):
     event_for(db,event_id);cfg=db.get(MediaSettings,event_id);response.headers['Cache-Control']='private, no-store'
+    from .media_payments import media_payment_summary
     rows=db.query(MediaApplication).filter_by(event_id=event_id).order_by(MediaApplication.id.desc()).all()
-    return {'enabled':bool(cfg and cfg.enabled),'public_url':link(event_id),'requests':[{'id':r.id,'name':r.name,'email':r.email,'phone':r.phone,'outlet':r.outlet,'role':r.role,'website':r.website,'team_size':r.team_size,'coverage':r.coverage,'referred_by':r.referred_by,'status':r.status,'staff_notes':r.staff_notes,'created_at':r.created_at.isoformat()+'Z','reviewed_at':r.reviewed_at.isoformat()+'Z' if r.reviewed_at else None} for r in rows]}
+    return {'enabled':bool(cfg and cfg.enabled),'public_url':link(event_id),'requests':[{'id':r.id,'name':r.name,'email':r.email,'phone':r.phone,'outlet':r.outlet,'role':r.role,'website':r.website,'team_size':r.team_size,'coverage':r.coverage,'referred_by':r.referred_by,'status':r.status,'payment':media_payment_summary(db,r.id),'staff_notes':r.staff_notes,'created_at':r.created_at.isoformat()+'Z','reviewed_at':r.reviewed_at.isoformat()+'Z' if r.reviewed_at else None} for r in rows]}
 class Review(BaseModel):
     status:Literal['pending','approved','declined']
     staff_notes:str=Field(default='',max_length=2000)
@@ -120,6 +127,13 @@ class Review(BaseModel):
 def review(event_id:int,request_id:int,body:Review,db=Depends(get_db),user=Depends(staff_user)):
     row=db.query(MediaApplication).filter_by(id=request_id,event_id=event_id).with_for_update().first()
     if not row:raise HTTPException(404,'Media request not found')
+    from .media_payments import MediaPayment
+    from app.ticketing.models import IssuedTicket
+    payment=db.get(MediaPayment,row.id)
+    if payment and body.status=='approved' and payment.state!='paid':
+        raise HTTPException(409,'Payment must be verified before this paid media pass can be approved')
+    if payment and payment.order_id and body.status!='approved':
+        db.query(IssuedTicket).filter_by(order_id=payment.order_id,status='valid').update({IssuedTicket.status:'void'})
     row.status=body.status;row.staff_notes=body.staff_notes.strip();row.reviewed_at=datetime.utcnow();row.reviewed_by=user.id
     db.add(SecurityLog(user_id=user.id,action='MEDIA_REQUEST_REVIEWED',description=f'Event {event_id}; request {request_id}; status={body.status}',success=True));db.commit()
     return {'status':row.status,'notification_sent':False}
@@ -130,3 +144,5 @@ def export(event_id:int,db=Depends(get_db),user=Depends(staff_user)):
         s=str(v or '');return "'"+s if s.lstrip().startswith(('=','+','-','@')) else s
     for r in db.query(MediaApplication).filter_by(event_id=event_id).order_by(MediaApplication.id):w.writerow([safe(v) for v in [r.name,r.email,r.phone,r.outlet,r.role,r.team_size,r.website,r.referred_by,r.status,r.coverage,r.staff_notes]])
     return Response('\ufeff'+out.getvalue(),media_type='text/csv',headers={'Cache-Control':'private, no-store','Content-Disposition':f'attachment; filename="tng_event_{event_id}_media_requests.csv"'})
+
+from . import media_payments  # Register isolated payment table and public status route.

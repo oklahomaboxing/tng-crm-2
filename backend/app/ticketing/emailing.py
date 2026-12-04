@@ -1,4 +1,5 @@
 import os
+from html import escape
 import resend
 
 resend.api_key = os.getenv("RESEND_API_KEY")
@@ -10,6 +11,8 @@ def send_ticket_email(
     tickets: list[dict],
     total_cents: int,
 ):
+    media_only = bool(tickets) and all(t.get("ticket_type_name") == "Media Pass" for t in tickets)
+    pass_label = "Media Pass(es)" if media_only else "Ticket(s)"
     ticket_html = ""
     attachments = []
 
@@ -26,7 +29,7 @@ def send_ticket_email(
 
         ticket_html += f"""
         <div style="border:1px solid #ddd;padding:16px;margin:16px 0;border-radius:8px;">
-            <h3>{ticket.get('ticket_number')}</h3>
+            <h3>{escape(ticket.get('ticket_type_name') or 'Event Ticket')} — {escape(ticket.get('ticket_number') or '')}</h3>
             <p>Status: {ticket.get('status')}</p>
             <p>Price: ${ticket.get('price_cents', 0) / 100:.2f}</p>
             {
@@ -48,7 +51,7 @@ def send_ticket_email(
 
         <hr>
 
-        <h3>Your Ticket(s)</h3>
+        <h3>Your {pass_label}</h3>
 
         {ticket_html}
 
@@ -64,7 +67,7 @@ def send_ticket_email(
             "TNG Promotions <onboarding@resend.dev>"
         ),
         "to": [to_email],
-        "subject": f"Your TNG Tickets — {event_name}",
+        "subject": f"Your TNG {'Media Pass' if media_only else 'Tickets'} — {event_name}",
         "html": html,
         "attachments": attachments,
     })

@@ -234,6 +234,7 @@ def public_order_tickets(
                 "status": t.status,
                 "price_cents": t.price_cents,
                 "ticket_type_id": t.ticket_type_id,
+                "ticket_type_name": db.get(EventTicketType, t.ticket_type_id).name,
                 "qr_png_base64": (
                     generate_ticket_qr_base64(t.qr_token_encrypted)
                     if t.qr_token_encrypted
