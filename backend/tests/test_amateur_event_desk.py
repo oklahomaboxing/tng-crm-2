@@ -279,8 +279,13 @@ class EventDeskTests(unittest.TestCase):
         self.tokens = self.get_tokens()
         r = self.portal()
         self.assertEqual(r.status_code, 200, r.text)
-        self.assertIsNone(r.json()["offers"][0]["your_reply"])
-        self.assertEqual(r.json()["offers"][0]["status"], "awaiting_coaches")
+        self.assertEqual(r.json()["offers"], [])
+        self.assertEqual(
+            self.client.get(self.base, headers=self.headers()).json()["offers"][0][
+                "status"
+            ],
+            "withdrawn",
+        )
         self.assertEqual(self.approve().status_code, 409)
 
     def test_private_staff_routes_and_expired_tokens(self):
@@ -354,3 +359,32 @@ class EventDeskTests(unittest.TestCase):
             ).status_code,
             409,
         )
+
+    def test_declined_offer_cannot_reopen_after_a_replacement_is_created(self):
+        self.prepare()
+        self.offer()
+        old = self.oid
+        self.assertEqual(self.respond(0, "declined").status_code, 200)
+        self.offer()
+        prior = self.db.get(CoachBoutOffer, old)
+        self.db.refresh(prior)
+        r = self.client.post(
+            f"/api/amateurs/desk/club/offers/{old}/reply",
+            json={
+                "token": self.tokens[self.invites[0]],
+                "version": prior.version,
+                "decision": "accepted",
+                "reviewed_matchup": True,
+            },
+        )
+        self.assertEqual(r.status_code, 409, r.text)
+        self.assertEqual(
+            self.client.put(
+                f"/api/amateurs/desk/clubs/{self.invites[0]}/link",
+                headers=self.headers(),
+                json={"active": True},
+            ).status_code,
+            200,
+        )
+        states = self.client.get(self.base, headers=self.headers()).json()["offers"]
+        self.assertTrue(all(x["status"] == "withdrawn" for x in states))

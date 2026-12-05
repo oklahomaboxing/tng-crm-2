@@ -267,6 +267,15 @@ def rotate(invite_id: int, body: LinkBody, db=Depends(get_db), user=Depends(acce
     if not row:
         raise HTTPException(404, "Club invitation not found")
     r = lock_roster(db, row.roster_id)
+    if body.active and any(
+        x.id != row.id
+        and x.active
+        and x.club.strip().casefold() == row.club.strip().casefold()
+        for x in db.query(ClubInvite).filter_by(roster_id=r.id).all()
+    ):
+        raise HTTPException(
+            409, "Another active link exists for this club. Revoke that link first."
+        )
     token = secrets.token_urlsafe(32)
     row.active = body.active
     row.token_hash = digest(token)
@@ -278,6 +287,7 @@ def rotate(invite_id: int, body: LinkBody, db=Depends(get_db), user=Depends(acce
         if row.id in (o.red_invite_id, o.blue_invite_id):
             o.replies = {}
             o.approved = False
+            o.withdrawn = True
             o.version += 1
     audit(
         db,
@@ -687,9 +697,18 @@ def reply(
     o = db.get(CoachBoutOffer, offer_id)
     if not o or o.roster_id != r.id or i.id not in (o.red_invite_id, o.blue_invite_id):
         raise HTTPException(404, "Offer not found")
-    if o.version != body.version or not fresh(db, o) or o.withdrawn:
+    if (
+        o.version != body.version
+        or not fresh(db, o)
+        or o.withdrawn
+        or state(db, o) == "declined"
+    ):
         raise HTTPException(
             409, "This offer changed or expired. Refresh before responding."
+        )
+    if body.decision == "accepted" and competing_offer(db, o):
+        raise HTTPException(
+            409, "A boxer has another active offer. Event staff must resolve it first."
         )
     if not body.reviewed_matchup:
         raise HTTPException(
@@ -716,6 +735,16 @@ def reply(
     return {"status": state(db, o)}
 
 
+def competing_offer(db, offer):
+    return any(
+        x.id != offer.id
+        and {x.red_entry_id, x.blue_entry_id}
+        & {offer.red_entry_id, offer.blue_entry_id}
+        and state(db, x) in ("awaiting_coaches", "coach_accepted", "staff_approved")
+        for x in db.query(CoachBoutOffer).filter_by(roster_id=offer.roster_id).all()
+    )
+
+
 class FinalReview(BaseModel):
     version: int = Field(ge=1)
     decision: Literal["approve", "withdraw"]
@@ -735,6 +764,10 @@ def final_review(
     if o.version != body.version:
         raise HTTPException(409, "Offer changed. Refresh before reviewing.")
     if body.decision == "approve":
+        if competing_offer(db, o):
+            raise HTTPException(
+                409, "Resolve the boxer’s other active offer before approving"
+            )
         if state(db, o) != "coach_accepted":
             raise HTTPException(
                 409, "Both coaches must accept a current proposal before final review"

@@ -432,7 +432,7 @@ export default function AmateurEventDesk({ roster, onNavigate, onChange }) {
                             `/api/amateurs/desk/clubs/${c.id}/link`,
                             "PUT",
                             { active: true },
-                            "Link reissued. Prior links and coach approvals for this club were reset.",
+                            "Link reissued. Prior links were revoked and this club’s existing offers withdrawn. Create fresh coach offers.",
                           )
                         }
                       >
@@ -447,7 +447,7 @@ export default function AmateurEventDesk({ roster, onNavigate, onChange }) {
                               `/api/amateurs/desk/clubs/${c.id}/link`,
                               "PUT",
                               { active: false },
-                              "Club link revoked and affected approvals reset.",
+                              "Club link revoked and affected offers withdrawn.",
                             )
                           }
                         >

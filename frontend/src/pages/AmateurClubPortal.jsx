@@ -96,7 +96,7 @@ function Offer({ offer, send, busy }) {
               Your last decision: {offer.your_reply.decision}
             </Alert>
           )}
-          {!["stale", "withdrawn"].includes(offer.status) && (
+          {!["stale", "withdrawn", "declined"].includes(offer.status) && (
             <>
               <TextField
                 label="Coach response note (optional)"

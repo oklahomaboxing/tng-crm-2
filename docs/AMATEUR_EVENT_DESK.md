@@ -15,7 +15,7 @@ TNG Promotions → Amateur Matchmaker → **Event dashboard** adds club intake, 
 
 Staff endpoints use existing admin/staff/matchmaker access. Club links are 256-bit random bearer tokens in URL fragments, hashed and encrypted at rest. The portal removes the fragment from browser history after loading, submits tokens in POST bodies, and sends no referrer on API requests. It requires no TNGOS account and has no external tracking/media.
 
-Links expire after 30 days. Event date/name/venue changes invalidate links; staff must reissue them. Reissue/revoke serializes on the roster, rotates the token and clears affected coach approvals. Old links cannot be reused after rotation. Roster/rule/preference changes make offers stale; coaches and staff cannot approve stale offers. A coach changing their decision clears prior final approval. Final approvals require fresh acceptance by both corners and cannot silently override a decline. These actions and staff reviews are audited.
+Links expire after 30 days. Event date/name/venue changes invalidate links; staff must reissue them. Reissue/revoke serializes on the roster, rotates the token and withdraws affected offers, clearing coach approvals. Old links cannot be reused after rotation. Roster/rule/preference changes make offers stale; coaches and staff cannot approve stale offers. A coach changing their decision clears prior final approval. Final approvals require fresh acceptance by both corners and cannot silently override a decline. These actions and staff reviews are audited.
 
 Public submissions are rate-limited. Registration retries are idempotent and do not reveal existing private records. Club identity is assigned from the staff-issued invitation, never from a submitted club name. Coach identity/contact verification is a staff attestation, not automatic verification by USA Boxing. No passbook/medical clearance or independent record verification is inferred.
 
@@ -27,4 +27,6 @@ Private APIs use no-store responses. Keep private club URLs out of public Facebo
 
 ## Validation
 
-Eight new desk regressions plus seven existing roster regressions pass on temporary SQLite and dedicated local PostgreSQL. The expanded core/desk suite passes (35 tests). All 134 frontend tests and the production build pass. A browser test covers staff dashboard/profile access, two separate coach acceptances, OIC review, creating an empty workspace, URL-fragment removal and desktop/mobile layouts. Fixtures use fake athletes/coaches, no live records and no messaging providers.
+Nine new desk regressions plus seven existing roster regressions pass on temporary SQLite and dedicated local PostgreSQL. The expanded core/desk suite passes (35 tests). All 134 frontend tests and the production build pass. A browser test covers staff dashboard/profile access, two separate coach acceptances, OIC review, creating an empty workspace, URL-fragment removal and desktop/mobile layouts. Fixtures use fake athletes/coaches, no live records and no messaging providers.
+
+Declines are terminal: staff creates a new offer for reconsideration. Link reissue/revocation withdraws every affected offer, so old offers cannot reactivate after replacement. Coach acceptance and staff approval also reject any competing active offer for either boxer.
