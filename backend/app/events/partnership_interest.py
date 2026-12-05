@@ -20,44 +20,61 @@ from .media import event_for
 router = APIRouter(prefix="/api/events", tags=["Sponsor and vendor interest"])
 TIERS = [
     {
-        "id": "community",
-        "name": "Community Sponsor",
-        "price_cents": 50000,
+        "id": "bronze",
+        "name": "Bronze Sponsor",
+        "price_cents": 150000,
+        "billing_period": "per_event",
+        "included_seats": 2,
+        "corner_post": False,
         "benefits": [
+            "2 sponsor seats at one selected event",
             "Logo on the event sponsor page",
-            "One sponsor thank-you social post",
+            "Sponsor thank-you social post",
             "Event-night sponsor acknowledgement",
         ],
     },
     {
-        "id": "contender",
-        "name": "Contender Sponsor",
-        "price_cents": 100000,
-        "benefits": [
-            "Everything in Community",
-            "Logo on shared event sponsor signage",
-            "One dedicated sponsor spotlight post",
-        ],
-    },
-    {
-        "id": "ringside",
-        "name": "Ringside Sponsor",
-        "price_cents": 150000,
-        "benefits": [
-            "Everything in Contender",
-            "One corner-post or ringside branding placement, subject to availability",
-            "Sponsor acknowledgement during event programming",
-        ],
-    },
-    {
-        "id": "championship",
-        "name": "Championship Sponsor",
+        "id": "silver",
+        "name": "Silver Sponsor",
         "price_cents": 300000,
+        "billing_period": "per_event",
+        "included_seats": 4,
+        "corner_post": False,
         "benefits": [
-            "Everything in Contender",
-            "Premium ring-skirt branding placement, subject to availability",
+            "4 sponsor seats at one selected event",
+            "Logo on the event sponsor page and shared sponsor signage",
+            "One dedicated sponsor spotlight post",
+            "Event-night sponsor acknowledgement",
+        ],
+    },
+    {
+        "id": "gold",
+        "name": "Gold Sponsor",
+        "price_cents": 500000,
+        "billing_period": "per_event",
+        "included_seats": 8,
+        "corner_post": True,
+        "benefits": [
+            "One full sponsor table of 8 at one selected event",
+            "One corner-post branding placement, subject to availability",
+            "Logo on the event sponsor page and shared sponsor signage",
             "Two dedicated sponsor spotlight posts",
-            "Featured sponsor recognition during event programming",
+            "Featured event-night sponsor acknowledgement",
+        ],
+    },
+    {
+        "id": "platinum",
+        "name": "Platinum Annual Sponsor",
+        "price_cents": 1000000,
+        "billing_period": "annual",
+        "included_seats": 8,
+        "corner_post": True,
+        "benefits": [
+            "One full sponsor table of 8 at each TNG Promotions fight event during your 12-month term",
+            "Corner-post branding at each covered event, subject to availability and the sponsorship agreement",
+            "Annual-partner recognition on the sponsor page and event sponsor signage",
+            "Dedicated sponsor spotlights throughout the sponsorship term",
+            "Featured sponsor acknowledgement at each covered event",
         ],
     },
 ]
@@ -286,7 +303,7 @@ class InterestBody(BaseModel):
     email: EmailStr = Field(max_length=255)
     phone: str = Field(default="", max_length=40)
     kind: Literal["sponsor", "vendor"]
-    package_id: Literal["community", "contender", "ringside", "championship", "vendor"]
+    package_id: Literal["bronze", "silver", "gold", "platinum", "vendor"]
     details: str = Field(default="", max_length=2000)
     consent: bool
     website_confirmation: str = Field(default="", max_length=500)

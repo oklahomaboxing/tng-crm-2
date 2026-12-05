@@ -48,6 +48,7 @@ class GeneralPartnershipLead(Base):
 
 def approved_campaign():
     row = defaults(None)
+    row.version = 2
     row.published = True
     event = SimpleNamespace(
         id=None,
@@ -60,7 +61,9 @@ def approved_campaign():
         os.getenv("TNG_APP_URL", "https://tngos.tngboxinggym.com").rstrip("/")
         + "/partners"
     )
-    data["publication_basis"] = "Owner approved publication on December 4, 2026"
+    data["publication_basis"] = (
+        "Owner approved publication; sponsorship tiers revised with owner authorization"
+    )
     return row, data
 
 

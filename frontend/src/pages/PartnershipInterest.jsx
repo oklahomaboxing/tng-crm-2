@@ -1,5 +1,9 @@
 import React, { useEffect, useState } from "react";
 import "./PartnershipInterest.css";
+import {
+  SponsorTableIllustration,
+  CornerPostIllustration,
+} from "../components/tickets/SponsorIllustrations.jsx";
 const API = (
   import.meta.env.VITE_API_URL ||
   "https://sea-lion-app-2-gxyfr.ondigitalocean.app"
@@ -20,7 +24,7 @@ export default function PartnershipInterest() {
   const [data, setData] = useState(null),
     [error, setError] = useState(""),
     [kind, setKind] = useState("sponsor");
-  const [tier, setTier] = useState("contender"),
+  const [tier, setTier] = useState("silver"),
     [busy, setBusy] = useState(false),
     [done, setDone] = useState(false);
   const [requestKey] = useState(() =>
@@ -199,13 +203,22 @@ export default function PartnershipInterest() {
               {data.tiers.map((item, index) => (
                 <article
                   key={item.id}
-                  className={`partnership-tier ${item.id === "ringside" ? "partnership-tier-featured" : ""}`}
+                  className={`partnership-tier ${item.id === "gold" ? "partnership-tier-featured" : ""}`}
                 >
                   <span className="partnership-tier-number">0{index + 1}</span>
                   <h3>{item.name}</h3>
+                  <SponsorTableIllustration
+                    seats={item.included_seats}
+                    annual={item.billing_period === "annual"}
+                    tone={item.id}
+                  />
                   <p className="partnership-price">
                     {money(item.price_cents)}
-                    <small>per event</small>
+                    <small>
+                      {item.billing_period === "annual"
+                        ? "per year · 12-month term"
+                        : "per event"}
+                    </small>
                   </p>
                   <ul>
                     {item.benefits.map((benefit) => (
@@ -222,6 +235,50 @@ export default function PartnershipInterest() {
               Branding placements are subject to venue approval and available
               inventory. Final deliverables are confirmed in writing before
               payment.
+            </p>
+          </section>
+          <section
+            className="partnership-benefit-gallery"
+            aria-label="Sponsorship seating and branding illustrations"
+          >
+            <header>
+              <p className="partnership-kicker">YOUR SPONSOR EXPERIENCE</p>
+              <h2>A seat at the action. Your brand in the corner.</h2>
+              <p>
+                Bronze includes two seats. Silver includes four. Gold brings
+                your team together at a table of eight. Platinum gives you a
+                table of eight at each covered event.
+              </p>
+            </header>
+            <div className="partnership-benefit-grid">
+              <figure>
+                <SponsorTableIllustration seats={8} />
+                <figcaption>
+                  <h3>A full table of eight</h3>
+                  <p>
+                    Gold: one selected event.
+                    <br />
+                    Platinum: each TNG Promotions fight event during the agreed
+                    12-month term.
+                  </p>
+                </figcaption>
+              </figure>
+              <figure>
+                <CornerPostIllustration />
+                <figcaption>
+                  <h3>Corner-post branding</h3>
+                  <p>
+                    Included with Gold and Platinum, subject to available
+                    placements and your final agreement.
+                  </p>
+                </figcaption>
+              </figure>
+            </div>
+            <p className="partnership-caption">
+              Illustrations show benefits, not a venue seating plan. Table
+              location, artwork, covered events and the annual start date are
+              confirmed in writing. Platinum covers a 12-month sponsorship term,
+              not a monthly subscription.
             </p>
           </section>
           <section id="vendor" className="partnership-vendor">
@@ -343,6 +400,9 @@ export default function PartnershipInterest() {
                             {data.tiers.map((t) => (
                               <option key={t.id} value={t.id}>
                                 {t.name} — {money(t.price_cents)}
+                                {t.billing_period === "annual"
+                                  ? " / year"
+                                  : " / event"}
                               </option>
                             ))}
                           </select>

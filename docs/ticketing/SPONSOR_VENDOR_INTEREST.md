@@ -6,10 +6,10 @@ A public event-specific page at `/events/{event_id}/partners` offers:
 
 | Package | Price per event | Proposed benefits |
 | --- | ---: | --- |
-| Community | $500 | Sponsor-page logo, one thank-you social post, event-night acknowledgement |
-| Contender | $1,000 | Community benefits, logo on shared sponsor signage, one dedicated spotlight post |
-| Ringside | $1,500 | Contender benefits, one corner-post or ringside placement if available, event-programming acknowledgement |
-| Championship | $3,000 | Contender benefits, premium ring-skirt placement if available, two dedicated spotlight posts, featured acknowledgement |
+| Bronze | $1,500 per event | Two sponsor seats, sponsor-page logo, thank-you social post and event acknowledgement |
+| Silver | $3,000 per event | Four sponsor seats, sponsor-page/shared-signage logo, one dedicated spotlight and event acknowledgement |
+| Gold | $5,000 per event | Full table of eight, one corner-post branding placement if available, page/signage logo, two spotlights and featured acknowledgement |
+| Platinum | $10,000 annually | Table of eight at each TNG Promotions fight event in the agreed 12-month term, corner-post branding at each covered event subject to agreement/availability, annual-partner recognition and sponsor spotlights |
 | Vendor booth | $150 proposed | One event, proposed six-foot table space and up to two vendor staff; venue confirms dimensions, equipment, power, products, setup and availability |
 
 The branding options draw from the existing event revenue inventory (corner posts, ringside placements and ring skirt). These package combinations are proposals for owner approval; they are not assertions about past deliverables. The proposed vendor price is an editable operating choice, not a researched market-rate claim. Availability and terms are confirmed in writing before invoicing. This inquiry form does not take payment, reserve inventory, issue passes or promise reach/sales/exclusivity.
@@ -35,3 +35,9 @@ Six sponsor/vendor backend regressions pass on temporary SQLite and dedicated lo
 ## Company-wide publication
 
 The owner approved the reviewed default tiers and $150 booth pricing. `/partners` uses `/api/partnerships/public` and `/api/partnerships/inquire`, with the same reviewed template and server-side validation as event campaigns. Date and venue stay “to be confirmed.” General inquiries are stored separately in `general_partnership_leads` with a nullable event association and appear in the sponsor/vendor panel marked Company-wide. Administrator/staff review endpoints are authenticated. Set `PARTNERSHIP_PUBLIC_ENABLED=0` in backend runtime configuration to close company-wide inquiries without deleting leads. No old sponsor names are added without a selected, approved source.
+
+## Tier revision and illustrations
+
+The owner replaced the initial proposal with Bronze/Silver/Gold/Platinum and delegated the remaining seating/branding choices. Silver includes four seats; corner-post placements belong to Gold and Platinum. Platinum is an annual sponsorship, not a $10,000 per-event or monthly charge, and covers TNG Promotions fight events during an agreed 12-month term. New original inline SVG illustrations show 2/4/8/8 included seats and a branded ring corner. These are benefit diagrams, not a venue seating map or a reserved placement.
+
+Company campaign version is now 2. Prior-version submissions are rejected rather than accepting outdated terms. New package identifiers do not rewrite historical inquiry identifiers or quoted prices. Legacy records remain visible to staff with their original amounts. The updated form sends only the selected package; pricing is still calculated server-side. No sponsor checkout or automatic charge is introduced. Vendor booths remain $150.

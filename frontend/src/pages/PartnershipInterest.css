@@ -575,3 +575,110 @@
     margin: 0 6% 35px;
   }
 }
+
+/* Original SVG benefit illustrations; included seats are highlighted. */
+.sponsor-table-art {
+  display: block;
+  width: 100%;
+  height: auto;
+  color: #9a793c;
+  max-height: 165px;
+  margin: 8px auto 0;
+}
+.sponsor-art-bronze {
+  color: #a46e4b;
+}
+.sponsor-art-silver {
+  color: #77828b;
+}
+.sponsor-art-gold {
+  color: #a98b3f;
+}
+.sponsor-art-platinum {
+  color: #435b63;
+}
+.partnership-tier h3 {
+  min-height: 40px;
+}
+.partnership-tier-featured {
+  box-shadow: 0 9px 24px #42351a0a;
+}
+.partnership-benefit-gallery {
+  background: #e9e6da;
+  color: #172519;
+  padding: 62px 7%;
+}
+.partnership-benefit-gallery .partnership-kicker {
+  color: #7b612b;
+}
+.partnership-benefit-gallery header {
+  max-width: 820px;
+}
+.partnership-benefit-gallery header > p:last-child {
+  font-size: 14px;
+  color: #63705f;
+}
+.partnership-benefit-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  margin-top: 30px;
+}
+.partnership-benefit-grid figure {
+  margin: 0;
+  min-width: 0;
+  background: #f8f7f0;
+  border: 1px solid #d4d6c8;
+  border-radius: 6px;
+  padding: 25px 30px;
+}
+.partnership-benefit-grid svg {
+  width: 100%;
+  height: 220px;
+  max-height: 220px;
+  display: block;
+  max-width: 420px;
+  margin: 0 auto;
+  color: #9a793c;
+}
+.partnership-benefit-grid figcaption {
+  border-top: 1px solid #d4d6c8;
+  margin-top: 15px;
+  padding-top: 18px;
+}
+.partnership-benefit-grid h3 {
+  font-size: 19px;
+  margin: 0 0 8px;
+}
+.partnership-benefit-grid figcaption p {
+  font-size: 13px;
+  color: #64705e;
+  margin: 0;
+}
+.partnership-tier:has(.sponsor-art-platinum) {
+  background: #e8eeeb;
+  border-color: #a7b6ae;
+}
+.partnership-tier:has(.sponsor-art-platinum) .partnership-price {
+  color: #29443e;
+}
+@media (max-width: 650px) {
+  .partnership-benefit-gallery {
+    padding: 42px 6%;
+  }
+  .partnership-benefit-grid {
+    grid-template-columns: 1fr;
+  }
+  .partnership-benefit-grid figure {
+    padding: 18px;
+  }
+  .partnership-benefit-grid svg {
+    height: 195px;
+  }
+  .partnership-tier .sponsor-table-art {
+    max-height: 175px;
+  }
+  .partnership-tier h3 {
+    min-height: 0;
+  }
+}

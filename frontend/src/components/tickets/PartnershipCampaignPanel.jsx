@@ -57,8 +57,9 @@ function Lead({ lead, save }) {
           {lead.phone ? ` · ${lead.phone}` : ""}
         </Typography>
         <Typography>
-          {lead.package_id} · ${(lead.price_cents / 100).toFixed(2)} requested —
-          not a confirmed sale
+          {lead.package_id} · ${(lead.price_cents / 100).toFixed(2)}
+          {lead.package_id === "platinum" ? " annually" : " per event"}{" "}
+          requested — not a confirmed sale
         </Typography>
         <Typography sx={{ whiteSpace: "pre-wrap" }}>{lead.details}</Typography>
         <Stack direction={{ xs: "column", sm: "row" }} spacing={1}>
@@ -185,7 +186,7 @@ export default function PartnershipCampaignPanel({ eventId }) {
     try {
       await navigator.clipboard.writeText(
         messageText
-          ? `Put your business ringside with TNG Promotions! Sponsorships: $500, $1,000, $1,500 or $3,000. Vendor booths: $${data.vendor_price_cents / 100}. Explore packages and tell us you're interested: ${data.public_url} Placement subject to availability and approval.`
+          ? `Put your business ringside with TNG Promotions! Sponsorships: Bronze $1,500 (2 seats), Silver $3,000 (4 seats), Gold $5,000 (table of 8), or Platinum $10,000 annually (a table of 8 at each covered event). Vendor booths: $${data.vendor_price_cents / 100}. Explore packages and tell us you're interested: ${data.public_url} Placement subject to availability and approval.`
           : data.public_url,
       );
       setMessage("Copied. Ready to paste into your Facebook post.");
@@ -197,7 +198,9 @@ export default function PartnershipCampaignPanel({ eventId }) {
     <Card sx={{ my: 3 }}>
       <CardContent>
         <Stack spacing={2}>
-          <Typography variant="h5">Event-specific Sponsor & Vendor Page</Typography>
+          <Typography variant="h5">
+            Event-specific Sponsor & Vendor Page
+          </Typography>
           <Button
             component="a"
             href="/partners"
@@ -229,8 +232,8 @@ export default function PartnershipCampaignPanel({ eventId }) {
                 inputProps={{ maxLength: 2000 }}
               />
               <Typography>
-                Sponsorship tiers: Community $500 · Contender $1,000 · Ringside
-                $1,500 · Championship $3,000
+                Sponsorship tiers: Bronze $1,500 · Silver $3,000 · Gold $5,000
+                per event · Platinum $10,000 annually
               </Typography>
               <TextField
                 label="Vendor booth price (USD)"

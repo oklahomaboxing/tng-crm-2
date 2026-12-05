@@ -65,7 +65,7 @@ class PartnershipInterestTests(unittest.TestCase):
             "email": "business@example.com",
             "phone": "4055550101",
             "kind": "sponsor",
-            "package_id": "contender",
+            "package_id": "silver",
             "details": "Interested in local boxing",
             "consent": True,
             **changes,
@@ -138,7 +138,7 @@ class PartnershipInterestTests(unittest.TestCase):
         self.assertEqual(public.status_code, 200)
         self.assertEqual(
             [t["price_cents"] for t in public.json()["tiers"]],
-            [50000, 100000, 150000, 300000],
+            [150000, 300000, 500000, 1000000],
         )
         self.assertEqual(public.json()["vendor_price_cents"], 15000)
         self.assertEqual(
@@ -163,7 +163,7 @@ class PartnershipInterestTests(unittest.TestCase):
         )
         self.assertEqual(self.db.query(PartnershipLead).count(), 1)
         lead = self.db.query(PartnershipLead).one()
-        self.assertEqual(lead.price_cents, 100000)
+        self.assertEqual(lead.price_cents, 300000)
         self.assertEqual(lead.status, "new")
         self.assertEqual(self.db.query(TicketOrder).count(), orders)
         self.assertEqual(self.client.get(self.base + "/leads").status_code, 401)
@@ -190,7 +190,7 @@ class PartnershipInterestTests(unittest.TestCase):
         self.event()
         self.publish()
         for changes, status in [
-            ({"kind": "vendor", "package_id": "community"}, 422),
+            ({"kind": "vendor", "package_id": "bronze"}, 422),
             ({"consent": False}, 422),
             ({"campaign_version": 1}, 409),
             ({"phone": "invalid"}, 422),
