@@ -1,13 +1,7 @@
 import React, { useEffect, useState } from "react";
 import "./PartnershipInterest.css";
-import {
-  FightNightArtwork,
-  VendorMarketArtwork,
-} from "../components/tickets/PartnershipArtwork.jsx";
-import {
-  SponsorTableIllustration,
-  CornerPostIllustration,
-} from "../components/tickets/SponsorIllustrations.jsx";
+import { SponsorTableIllustration } from "../components/tickets/SponsorIllustrations.jsx";
+import PartnershipPhoto from "../components/tickets/PartnershipPhoto.jsx";
 const API = (
   import.meta.env.VITE_API_URL ||
   "https://sea-lion-app-2-gxyfr.ondigitalocean.app"
@@ -182,7 +176,7 @@ export default function PartnershipInterest() {
               <span className="partnership-event-label">
                 YOUR NEXT CONNECTION
               </span>
-              <FightNightArtwork />
+              <PartnershipPhoto scene="boxing-fight" priority />
               <h2>{data.event_name}</h2>
               <p>{data.event_date || "Date to be confirmed"}</p>
               <p>{data.venue || "Venue to be confirmed"}</p>
@@ -253,7 +247,7 @@ export default function PartnershipInterest() {
             </header>
             <div className="partnership-benefit-grid">
               <figure>
-                <SponsorTableIllustration seats={8} />
+                <PartnershipPhoto scene="sponsor-table" />
                 <figcaption>
                   <h3>A full table of eight</h3>
                   <p>
@@ -265,7 +259,7 @@ export default function PartnershipInterest() {
                 </figcaption>
               </figure>
               <figure>
-                <CornerPostIllustration />
+                <PartnershipPhoto scene="ring-corner" />
                 <figcaption>
                   <h3>Corner-post branding</h3>
                   <p>
@@ -276,10 +270,11 @@ export default function PartnershipInterest() {
               </figure>
             </div>
             <p className="partnership-caption">
-              Illustrations show benefits, not a venue seating plan. Table
-              location, artwork, covered events and the annual start date are
-              confirmed in writing. Platinum covers a 12-month sponsorship term,
-              not a monthly subscription.
+              Photos are AI-generated illustrative concepts. Actual venues,
+              table setups and event arrangements vary. Table location, artwork,
+              covered events and the annual start date are confirmed in writing.
+              Platinum covers a 12-month sponsorship term, not a monthly
+              subscription.
             </p>
           </section>
           <section id="vendor" className="partnership-vendor">
@@ -294,7 +289,7 @@ export default function PartnershipInterest() {
                 Showcase your products, meet local boxing fans, and be part of
                 the event.
               </p>
-              <VendorMarketArtwork />
+              <PartnershipPhoto scene="vendor-market" />
               <p className="partnership-vendor-details">
                 {data.vendor_details}
               </p>

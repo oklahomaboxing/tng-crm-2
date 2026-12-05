@@ -734,3 +734,78 @@
     margin-top: 10px;
   }
 }
+
+.partnership-photo {
+  position: relative;
+  overflow: hidden;
+  border-radius: 7px;
+  background: #243528;
+  line-height: 0;
+}
+.partnership-photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3/2;
+  object-fit: cover;
+}
+.partnership-photo-credit {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding: 20px 10px 8px;
+  background: linear-gradient(transparent, #000a);
+  color: #fff9e8;
+  font-size: 9px;
+  line-height: 1.4;
+  letter-spacing: 0.15px;
+  text-align: left;
+}
+.partnership-event .partnership-photo {
+  margin: 20px 0 24px;
+  box-shadow: 0 18px 38px #0003;
+}
+.partnership-event .partnership-photo img {
+  aspect-ratio: 5/4;
+  object-position: 55% center;
+}
+.partnership-event:has(.partnership-photo) {
+  padding: 20px;
+  background: linear-gradient(150deg, #29412e55, #142319);
+}
+.partnership-benefit-grid .partnership-photo {
+  margin-bottom: 18px;
+}
+.partnership-benefit-grid .partnership-photo img {
+  height: 260px;
+}
+.partnership-photo-vendor-market {
+  max-width: 570px;
+  margin: 22px 0;
+}
+.partnership-photo-vendor-market img {
+  aspect-ratio: 16/9;
+}
+.partnership-benefit-grid figure:has(.partnership-photo) {
+  padding: 12px 12px 24px;
+}
+.partnership-benefit-grid figure:has(.partnership-photo) figcaption {
+  margin: 0 12px;
+  padding-top: 8px;
+  border-top: 0;
+}
+@media (max-width: 650px) {
+  .partnership-benefit-grid .partnership-photo img {
+    height: 220px;
+  }
+  .partnership-event .partnership-photo {
+    margin: 15px 0;
+  }
+  .partnership-photo-credit {
+    font-size: 8px;
+  }
+  .partnership-event:has(.partnership-photo) {
+    padding: 15px;
+  }
+}
