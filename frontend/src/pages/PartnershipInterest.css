@@ -682,3 +682,55 @@
     min-height: 0;
   }
 }
+
+/* Editorial artwork frames the commercial information without obscuring it. */
+.fight-night-art {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 20px auto 24px;
+  border-radius: 8px;
+  box-shadow: 0 18px 48px #00000024;
+}
+.partnership-event:has(.fight-night-art) {
+  padding: 20px;
+  background: linear-gradient(150deg, #29412e55, #142319);
+  border-color: #a99a623b;
+}
+.partnership-event:has(.fight-night-art) h2 {
+  font-size: 26px;
+  letter-spacing: -0.6px;
+}
+.vendor-market-art {
+  display: block;
+  width: 100%;
+  max-width: 570px;
+  height: auto;
+  margin: 20px 0 15px;
+}
+.partnership-packages {
+  position: relative;
+  background-image: radial-gradient(
+    circle at 100% 0,
+    #d9c9a033,
+    transparent 35%
+  );
+}
+.partnership-benefit-gallery {
+  background-image: radial-gradient(
+    ellipse at 0 100%,
+    #d3c29b44,
+    transparent 60%
+  );
+}
+@media (max-width: 650px) {
+  .partnership-event:has(.fight-night-art) {
+    padding: 15px;
+  }
+  .fight-night-art {
+    margin: 15px auto;
+  }
+  .vendor-market-art {
+    margin-top: 10px;
+  }
+}

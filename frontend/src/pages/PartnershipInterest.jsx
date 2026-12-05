@@ -1,6 +1,10 @@
 import React, { useEffect, useState } from "react";
 import "./PartnershipInterest.css";
 import {
+  FightNightArtwork,
+  VendorMarketArtwork,
+} from "../components/tickets/PartnershipArtwork.jsx";
+import {
   SponsorTableIllustration,
   CornerPostIllustration,
 } from "../components/tickets/SponsorIllustrations.jsx";
@@ -178,10 +182,7 @@ export default function PartnershipInterest() {
               <span className="partnership-event-label">
                 YOUR NEXT CONNECTION
               </span>
-              <div className="partnership-ring" aria-hidden="true">
-                <span>TNG</span>
-                <small>EARNED. NOT GIVEN.</small>
-              </div>
+              <FightNightArtwork />
               <h2>{data.event_name}</h2>
               <p>{data.event_date || "Date to be confirmed"}</p>
               <p>{data.venue || "Venue to be confirmed"}</p>
@@ -293,6 +294,7 @@ export default function PartnershipInterest() {
                 Showcase your products, meet local boxing fans, and be part of
                 the event.
               </p>
+              <VendorMarketArtwork />
               <p className="partnership-vendor-details">
                 {data.vendor_details}
               </p>
