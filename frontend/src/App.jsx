@@ -157,7 +157,7 @@ function RootEntry() {
   if(phoneTicketEvent!==null)return <PublicSellerTickets phoneEventId={phoneTicketEvent}/>;
   const publicSellerCode=ticketSellerFromLocation(window.location);
   if(publicSellerCode!==null)return <PublicSellerTickets sellerCode={publicSellerCode}/>;
-  if (window.location.pathname.replace(/\/$/, "") === "/partners" || /^\/events\/\d+\/partners\/?$/.test(window.location.pathname)) return <PartnershipInterest />;
+  if (["/partners", "/sponsor-vendors"].includes(window.location.pathname.replace(/\/$/, "")) || /^\/events\/\d+\/partners\/?$/.test(window.location.pathname)) return <PartnershipInterest />;
   if (/^\/events\/\d+\/media\/?$/.test(window.location.pathname)) return <MediaPassRequest />;
   if (/^\/(?:kiosk\/checkin|check-in)\/?$/.test(window.location.pathname)) return <CheckinKiosk />;
   const isFighterPreview =
