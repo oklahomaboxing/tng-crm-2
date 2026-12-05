@@ -1,10 +1,12 @@
 import React,{useEffect,useRef,useState}from'react';import{Accordion,AccordionDetails,AccordionSummary,Alert,Box,Button,Card,CardContent,Chip,Dialog,DialogActions,DialogContent,DialogTitle,FormControlLabel,Menu,MenuItem,Stack,Switch,Tab,Tabs,Table,TableBody,TableCell,TableContainer,TableHead,TablePagination,TableRow,TextField,Typography}from'@mui/material';
 import AmateurProposalCard,{AmateurBoxerDetails}from'../components/AmateurProposalCard';
 import AmateurTournament from './AmateurTournament';
+import AmateurEventDesk from './AmateurEventDesk';
+import NewAmateurWorkspace from '../components/NewAmateurWorkspace';
 import AmateurDirectory from './AmateurDirectory';
 import AmateurOfficials from './AmateurOfficials';
 import ExpandMoreRoundedIcon from '@mui/icons-material/ExpandMoreRounded';
-const views=[['roster','Boxer roster'],['setup','Event setup'],['matches','Match proposals'],['tournament','Tournament'],['clubs','Clubs'],['officials','Officials'],['rules','Rules & reference']];
+const views=[['desk','Event dashboard'],['roster','Boxer roster'],['setup','Event setup'],['matches','Match proposals'],['tournament','Tournament'],['clubs','Clubs'],['officials','Officials'],['rules','Rules & reference']];
 const editorViews=[['profile','Profile'],['boxing','Boxing details'],['club','Club & coach']];
 const editorFields={profile:['member_id','first_name','last_name','dob','sex'],boxing:['declared_weight','bouts','wins','masters_class'],club:['club','coach_first_name','coach_last_name','city','state','lbc']};
 import{experienceLabel}from'../amateurs/experience.mjs';
@@ -13,7 +15,7 @@ const API=(import.meta.env.VITE_API_URL||'').replace(/\/$/,'');const fields={mem
 export default function AmateurMatchmaker(){
  const[list,setList]=useState([]),[selected,setSelected]=useState(''),[data,setData]=useState(null),[events,setEvents]=useState([]),[settings,setSettings]=useState({name:'',competition_date:'',event_id:'',preferences:defaultPreferences}),[search,setSearch]=useState(''),[page,setPage]=useState(0),[sex,setSex]=useState('all'),[edit,setEdit]=useState(null),[busy,setBusy]=useState(false),[loading,setLoading]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[result,setResult]=useState(null),[refresh,setRefresh]=useState(0);const sequence=useRef(0);
  const fileInput=useRef(null);
- const [view,setView]=useState('roster'),[actions,setActions]=useState(null),[rosterView,setRosterView]=useState('all'),[matchView,setMatchView]=useState('proposals'),[matchSearch,setMatchSearch]=useState(''),[matchPage,setMatchPage]=useState(0),[editorView,setEditorView]=useState('profile');
+ const [view,setView]=useState('desk'),[actions,setActions]=useState(null),[rosterView,setRosterView]=useState('all'),[matchView,setMatchView]=useState('proposals'),[matchSearch,setMatchSearch]=useState(''),[matchPage,setMatchPage]=useState(0),[editorView,setEditorView]=useState('profile');
  async function request(path,method='GET',body){const isFile=body instanceof FormData;const r=await fetch(API+path,{method,headers:{Authorization:'Bearer '+localStorage.getItem('token'),...(!isFile?{'Content-Type':'application/json'}:{})},body:body?(isFile?body:JSON.stringify(body)):undefined,cache:'no-store'});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(typeof d.detail==='string'?d.detail:Array.isArray(d.detail)?d.detail.map(x=>x.msg).join('; '):'The amateur roster request failed.');return d;}
  async function loadList(){const d=await request('/api/amateurs/rosters');setList(d);setSelected(id=>d.some(r=>r.id===id)?id:d[0]?.id||'');return d;}
  useEffect(()=>{loadList().catch(e=>setError(e.message));request('/api/boxing/events').then(d=>setEvents(Array.isArray(d)?d:[])).catch(e=>setError(e.message));},[]);
@@ -23,7 +25,7 @@ export default function AmateurMatchmaker(){
  async function upload(file){if(!file||busy)return;setBusy(true);setError('');try{const body=new FormData();body.append('file',file);const d=await request('/api/amateurs/rosters/import','POST',body);await loadList();setSelected(d.roster_id);setRefresh(n=>n+1);setView('roster');setNotice(`${d.existing?'Existing roster opened':'Roster imported'} · ${d.rows} boxer rows preserved. No accounts, ticket sales or bouts were created.`);}catch(e){setError(e.message);}finally{setBusy(false);}}
  async function saveSettings(){if(busy)return;setBusy(true);setError('');try{await request(`/api/amateurs/rosters/${selected}/settings`,'PUT',{...settings,event_id:settings.event_id?Number(settings.event_id):null,version:data.version});setRefresh(n=>n+1);await loadList();setView('matches');setNotice('Competition settings saved. Ages are recalculated from birth dates.');}catch(e){setError(e.message);}finally{setBusy(false);}}
  async function saveBoxer(){if(busy||!edit)return;setBusy(true);setError('');try{await request(`/api/amateurs/rosters/${selected}/entries/${edit.id}`,'PUT',{data:edit.data,excluded:edit.excluded,version:edit.version});setEdit(null);setRefresh(n=>n+1);setNotice('Roster boxer updated. Generate fresh proposals after changing roster data.');}catch(e){setError(e.message);}finally{setBusy(false);}}
- async function match(){if(busy)return;setBusy(true);setError('');try{setResult(await request(`/api/amateurs/rosters/${selected}/auto-match`,'POST'));setMatchView('proposals');}catch(e){setError(e.message);}finally{setBusy(false);}}
+ async function match(){if(busy)return;setBusy(true);setError('');try{setResult(await request(`/api/amateurs/rosters/${selected}/auto-match`,'POST'));setRefresh(n=>n+1);setMatchView('proposals');}catch(e){setError(e.message);}finally{setBusy(false);}}
  function name(id){const e=data.entries.find(x=>x.id===id);return e?e.data.first_name+' '+e.data.last_name:'Roster boxer #'+id;}
  function exportMatches(){const rows=[['Red boxer','Blue boxer','Division','Rule reference','Declared weight gap (lb)','Reported bout gap','Status'],...result.proposals.map(p=>[name(p.red_entry_id),name(p.blue_entry_id),p.division,p.rule_reference,p.weight_gap_lb,p.bout_gap,p.novice_open_review_required?'Novice/Open consideration — approval required':'Proposal — official review required']),...result.unmatched.map(u=>[name(u.entry_id),'','','','','',u.reason])];const cell=v=>'"'+String(v??'').replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"';const url=URL.createObjectURL(new Blob(['\uFEFF'+rows.map(r=>r.map(cell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download=`tng-amateur-roster-${selected}-proposals.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
  const filtered=(data?.entries||[]).filter(e=>(rosterView==='all'||(rosterView==='review'?e.issues.length>0:rosterView==='excluded'?e.excluded:!e.excluded&&!e.issues.length))&&(sex==='all'||e.data.sex===sex)&&`${e.data.first_name} ${e.data.last_name} ${e.data.member_id} ${e.data.club} ${e.data.coach} ${e.data.state}`.toLowerCase().includes(search.toLowerCase()));
@@ -37,6 +39,7 @@ export default function AmateurMatchmaker(){
  return <Stack spacing={2} sx={{minWidth:0,maxWidth:'100%',overflowWrap:'anywhere'}}>
   <Stack direction={{xs:'column',sm:'row'}} spacing={2} sx={{justifyContent:'space-between',alignItems:{sm:'center'}}}>
    <Box><Typography variant="overline" color="primary">TNG AMATEUR BOXING</Typography><Typography variant="h4">Amateur matchmaker</Typography><Typography color="text.secondary">Choose a view to work on your roster, event or match proposals.</Typography></Box>
+   <NewAmateurWorkspace onCreated={async id=>{await loadList();setSelected(id);setView('desk');setRefresh(n=>n+1);}}/>
    <Button variant="outlined" aria-haspopup="menu" aria-expanded={!!actions} disabled={busy} endIcon={<ExpandMoreRoundedIcon/>} onClick={e=>setActions(e.currentTarget)}>Roster actions</Button>
   </Stack>
   <Menu anchorEl={actions} open={!!actions} onClose={()=>setActions(null)}>
@@ -46,13 +49,14 @@ export default function AmateurMatchmaker(){
   <input ref={fileInput} hidden type="file" accept=".csv,.xlsx" onChange={e=>{const file=e.target.files?.[0];e.target.value='';upload(file);}}/>
   {error&&<Alert severity="error">{error}</Alert>}
   {notice&&<Alert severity="success" onClose={()=>setNotice('')}>{notice}</Alert>}
-  {!!list.length&&<TextField select label="Amateur roster" disabled={busy} value={selected} onChange={e=>{setSelected(Number(e.target.value));setView('roster');}}>{list.map(r=><MenuItem key={r.id} value={r.id}>{r.name}{r.competition_date?' · '+r.competition_date:''}</MenuItem>)}</TextField>}
+  {!!list.length&&<TextField select label="Amateur roster" disabled={busy} value={selected} onChange={e=>{setSelected(Number(e.target.value));setView('desk');}}>{list.map(r=><MenuItem key={r.id} value={r.id}>{r.name}{r.competition_date?' · '+r.competition_date:''}</MenuItem>)}</TextField>}
   {loading&&<Typography>Opening roster…</Typography>}
   {!list.length&&!loading&&<Card variant="outlined"><CardContent><Stack spacing={2}><Typography variant="h6">Start with your amateur roster</Typography><Typography color="text.secondary">Upload a CSV or XLSX file. Boxer records stay separate from professional accounts and ticket sales.</Typography><Button variant="contained" disabled={busy} onClick={()=>fileInput.current?.click()} sx={{alignSelf:'flex-start'}}>Upload amateur roster</Button><Typography variant="caption" color="text.secondary">Maximum 5 MB / 1,000 rows. Include member ID, first/last name, birth date, sex, weight, bout count and club.</Typography></Stack></CardContent></Card>}
   {data&&<>
    <Tabs value={view} onChange={(_,v)=>setView(v)} variant="scrollable" scrollButtons="auto" aria-label="Amateur workspace views" sx={{display:{xs:'none',sm:'flex'},borderBottom:1,borderColor:'divider'}}>{views.map(([id,label])=><Tab key={id} id={'amateur-tab-'+id} aria-controls={'amateur-panel-'+id} value={id} label={label}/>)}</Tabs>
    <TextField select label="Workspace view" value={view} onChange={e=>setView(e.target.value)} sx={{display:{xs:'flex',sm:'none'}}}>{views.map(([id,label])=><MenuItem key={id} value={id}>{label}</MenuItem>)}</TextField>
 
+   {view==='desk'&&panel('desk',<AmateurEventDesk roster={data} onNavigate={setView} onChange={message=>{setNotice(message);setRefresh(n=>n+1);}}/>)}
    {view==='roster'&&panel('roster',<Stack spacing={2}>
     <Stack direction="row" spacing={1} useFlexGap sx={{flexWrap:'wrap'}}><Chip label={`${data.entries.length} total boxers`}/><Chip label={`${valid} ready for rule checks`}/><Chip color="warning" label={`${data.entries.filter(e=>e.issues.length).length} need data review`}/><Chip label={`${data.entries.filter(e=>e.excluded).length} excluded`}/></Stack>
     <TextField label="Search boxer, member ID, coach or club" value={search} onChange={e=>setSearch(e.target.value)} fullWidth/>

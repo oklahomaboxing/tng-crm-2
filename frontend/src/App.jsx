@@ -54,6 +54,7 @@ const DuplicateReview = lazy(() => import("./pages/DuplicateReview.jsx"));
 const TNGAcademy = lazy(() => import("./pages/academy/TNGAcademy.jsx"));
 const Matchmaker = lazy(() => import("./pages/Matchmaker.jsx"));
 const ManagerPortal = lazy(() => import("./pages/ManagerPortal.jsx"));
+const AmateurClubPortal = lazy(() => import("./pages/AmateurClubPortal.jsx"));
 const PartnershipInterest = lazy(() => import("./pages/PartnershipInterest.jsx"));
 const MediaPassRequest = lazy(() => import("./pages/MediaPassRequest.jsx"));
 const PublicSellerTickets = lazy(() => import("./pages/PublicSellerTickets.jsx"));
@@ -149,6 +150,7 @@ function PaymentMessage({ status }) {
 }
 
 function RootEntry() {
+  if (/^\/amateur\/club\/?$/.test(window.location.pathname)) return <AmateurClubPortal />;
   if (/^\/rpg(?:\/index\.html)?\/?$/.test(window.location.pathname)||window.location.hash==='#/rpg') return <TngRpg/>;
   if (/^\/officials\/respond\/?$/.test(window.location.pathname)) return <PublicOfficialAvailability/>;
   if (/^\/venue\/quote\/?$/.test(window.location.pathname)) return <PublicVenueQuote/>;

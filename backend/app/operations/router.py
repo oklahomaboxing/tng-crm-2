@@ -113,3 +113,6 @@ router.include_router(partnership_interest_router)
 
 from app.events.general_partnerships import router as general_partnerships_router
 router.include_router(general_partnerships_router)
+
+from app.amateurs.event_desk import router as amateur_event_desk_router
+router.include_router(amateur_event_desk_router)
