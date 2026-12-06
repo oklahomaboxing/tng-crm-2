@@ -124,3 +124,33 @@ class MicrosoftMailTests(unittest.TestCase):
         self.assertEqual(message['ccRecipients'][0]['emailAddress']['address'],'Diana.Fletcher@osac.ok.gov')
         self.assertEqual(message['attachments'][0]['contentType'],'application/pdf')
         self.assertEqual(message['attachments'][1]['contentType'],'application/zip')
+
+    def test_shared_dispatch_routes_without_resend_key_and_keeps_inline_qr(self):
+        self.connected()
+        from app.mail.delivery import send_email,email_configured
+        payload={'to':['member@example.com'],'subject':'Ticket','html':'<img src="cid:qr1">','reply_to':['reply@example.com'],
+                 'attachments':[{'filename':'ticket.png','content':'cG5n','content_id':'qr1'}]}
+        with patch('app.mail.microsoft365.requests.post',return_value=Mock(status_code=202)) as post,patch('resend.Emails.send') as resend_send:
+            self.assertTrue(email_configured())
+            result=send_email(payload,options={'idempotency_key':'ticket-unit-1'})
+            self.assertTrue(result['id'].startswith('microsoft365:'));resend_send.assert_not_called()
+            message=post.call_args.kwargs['json']['message']
+            self.assertEqual(message['attachments'][0]['contentId'],'qr1')
+            self.assertTrue(message['attachments'][0]['isInline'])
+            self.assertEqual(message['attachments'][0]['contentType'],'image/png')
+            self.assertEqual(message['replyTo'][0]['emailAddress']['address'],'reply@example.com')
+    def test_shared_dispatch_never_falls_back_on_graph_rejection(self):
+        self.connected()
+        from app.mail.delivery import send_email
+        with patch('app.mail.microsoft365.requests.post',return_value=Mock(status_code=429)),patch('resend.Emails.send') as fallback:
+            with self.assertRaises(MailSubmissionError):send_email(self.payload(),options={'idempotency_key':'quota-test'})
+            fallback.assert_not_called()
+    def test_fighter_invite_uses_connected_outlook_without_resend(self):
+        from app.matchmaker.models import BoxingFighter
+        self.connected()
+        fighter=BoxingFighter(legal_name='Invite Fixture',email='fighter@example.com')
+        self.db.add(fighter);self.db.commit()
+        with patch('app.mail.microsoft365.requests.post',return_value=Mock(status_code=202)) as graph,patch('resend.Emails.send') as fallback:
+            r=self.client.post('/api/fighter/admin/invite',headers=self.headers(),json={'fighter_id':fighter.id})
+            self.assertEqual(r.status_code,200,r.text)
+            self.assertTrue(r.json()['email_sent']);self.assertEqual(graph.call_count,1);fallback.assert_not_called()

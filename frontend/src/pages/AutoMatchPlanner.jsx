@@ -165,7 +165,7 @@ export default function AutoMatchPlanner({
       }));
 
       setMessage(
-        `Fight offer #${offer.id} sent.`
+        `Fight offer #${offer.id} sent. Draft bout #${offer.bout_id} is on the event card.`
       );
     } catch (err) {
       setError(err.message);

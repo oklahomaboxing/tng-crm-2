@@ -1,4 +1,5 @@
 """Idempotent paid-checkout activation delivery; failed email never undoes payment."""
+from app.mail.delivery import send_email, email_configured
 import hashlib
 import logging
 import os
@@ -27,7 +28,7 @@ def invite_paid_member(db, member_id):
         elif db.query(MemberInvite).filter(MemberInvite.member_id == member.id, MemberInvite.used_at.is_(None),
                                           MemberInvite.expires_at > datetime.utcnow()).first():
             status = 'already_invited'
-        elif not os.getenv('RESEND_API_KEY'):
+        elif not email_configured():
             status = 'email_not_configured'
         else:
             user = db.query(User).filter(func.lower(User.email) == email).first()
@@ -41,8 +42,8 @@ def invite_paid_member(db, member_id):
                             expires_at=datetime.utcnow() + timedelta(days=7)))
         db.flush()
         url = os.getenv('FRONTEND_URL', 'https://tngos.tngboxinggym.com').rstrip('/') + '/member/activate?token=' + token
-        resend.api_key = os.environ['RESEND_API_KEY']
-        resend.Emails.send({'from': os.getenv('RESEND_FROM_EMAIL', 'TNG Boxing <marketing@tngboxinggym.com>'),
+        resend.api_key = os.getenv('RESEND_API_KEY')
+        send_email({'from': os.getenv('RESEND_FROM_EMAIL', 'TNG Boxing <marketing@tngboxinggym.com>'),
             'to': [email], 'subject': 'Activate Your TNG Boxing Member Account',
             'html': '<h2>Welcome to TNG Boxing</h2><p>Your membership payment was received. Create your password to access your member portal.</p>'
                     f'<p><a href="{escape(url, quote=True)}">Set Up My Member Account</a></p><p>This link expires in 7 days.</p>'})

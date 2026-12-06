@@ -1,3 +1,4 @@
+from app.mail.delivery import send_email, email_configured
 import os
 from html import escape
 import resend
@@ -61,7 +62,7 @@ def send_ticket_email(
     </div>
     """
 
-    return resend.Emails.send({
+    return send_email({
         "from": os.getenv(
             "TICKET_FROM_EMAIL",
             "TNG Promotions <onboarding@resend.dev>"
@@ -146,7 +147,7 @@ def send_fighter_report(
     </div>
     """
 
-    return resend.Emails.send({
+    return send_email({
         "from": os.getenv(
             "TICKET_FROM_EMAIL",
             "TNG Promotions <onboarding@resend.dev>"
@@ -216,7 +217,7 @@ def send_seller_ticket_link(
     </div>
     """
 
-    return resend.Emails.send({
+    return send_email({
         "from": os.getenv(
             "TICKET_FROM_EMAIL",
             "TNG Promotions <onboarding@resend.dev>"

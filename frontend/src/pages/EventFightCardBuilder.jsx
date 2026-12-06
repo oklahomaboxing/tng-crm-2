@@ -270,7 +270,6 @@ export default function EventFightCardBuilder({
 
   const pendingOffers = activeOffers.filter(
     (offer) =>
-      !offer.bout_id &&
       !offer.contract_id
   );
 
@@ -439,10 +438,11 @@ export default function EventFightCardBuilder({
       setMessage(
         `Offer #${offer.id} sent to ${fighterName(
           proposal.red_fighter
-        )}.`
+        )}. Draft bout #${offer.bout_id} is on the event card.`
       );
 
       await load();
+      if (onRefresh) await onRefresh();
     } catch (err) {
       setError(
         err.message ||
@@ -533,13 +533,14 @@ export default function EventFightCardBuilder({
       );
 
       setMessage(
-        `Fight offer #${offer.id} sent.`
+        `Fight offer #${offer.id} sent. Draft bout #${offer.bout_id} is on the event card.`
       );
 
       setManual(blankManualOffer);
       setManualOpen(false);
 
       await load();
+      if (onRefresh) await onRefresh();
     } catch (err) {
       setError(
         err.message ||
@@ -1658,7 +1659,6 @@ export default function EventFightCardBuilder({
                   const canConvert =
                     offer.status ===
                       "accepted" &&
-                    !offer.bout_id &&
                     !offer.contract_id;
 
                   const canAcceptCounter =
@@ -1777,10 +1777,10 @@ export default function EventFightCardBuilder({
                                 }
                                 disabled={working}
                                 onClick={() =>
-                                  setReviewAction({title:'Add accepted offer to the card',action:'Create bout and contract',recipient:fighterName(fighter),opponent:fighterName(opponent),terms:`Offer #${offer.id} · ${offer.rounds || 4} rounds · ${offer.proposed_weight || 'Unspecified'} lb · Purse ${money(offer.proposed_purse)}`,convert:true,run:()=>convertOffer(offer)})
+                                  setReviewAction({title:'Generate contract for accepted offer',action:'Generate contract',recipient:fighterName(fighter),opponent:fighterName(opponent),terms:`Offer #${offer.id} · ${offer.rounds || 4} rounds · ${offer.proposed_weight || 'Unspecified'} lb · Purse ${money(offer.proposed_purse)}`,convert:true,run:()=>convertOffer(offer)})
                                 }
                               >
-                                Add accepted match to card
+                                Generate accepted contract
                               </Button>
                             )}
 

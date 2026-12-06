@@ -201,8 +201,8 @@ export default function MatchmakerOfferCenter({
 
       setMessage(
         form.send
-          ? `Fight offer #${data.id} sent.`
-          : `Fight offer #${data.id} saved as draft.`
+          ? `Fight offer #${data.id} sent. Draft bout #${data.bout_id} is on the event card.`
+          : `Fight offer #${data.id} saved with draft bout #${data.bout_id} on the event card.`
       );
 
       setForm(emptyOffer);
@@ -256,7 +256,7 @@ export default function MatchmakerOfferCenter({
   async function convertOffer(offer) {
     if (
       !window.confirm(
-        `Convert accepted offer #${offer.id} into a bout and contract?`
+        `Generate a contract for accepted offer #${offer.id}? Its draft bout will be reused.`
       )
     ) {
       return;
@@ -315,7 +315,6 @@ export default function MatchmakerOfferCenter({
 
     const canConvert =
       offer.status === "accepted" &&
-      !offer.bout_id &&
       !offer.contract_id;
 
     return (
@@ -635,7 +634,7 @@ export default function MatchmakerOfferCenter({
 
               <Typography color="text.secondary">
                 Send offers, review manager counters, and
-                convert accepted deals into bouts and contracts.
+                create draft bouts immediately, then generate contracts after acceptance.
               </Typography>
             </Box>
 

@@ -1,5 +1,6 @@
 from dotenv import load_dotenv
 load_dotenv(override=False)
+from app.mail.delivery import send_email, email_configured
 import os
 from app.ticketing.routes import router as ticketing_router
 from app.ticketing.checkout_routes import router as ticketing_checkout_router
@@ -4648,10 +4649,10 @@ def send_marketing_campaign(
             detail="Only email campaigns can be sent right now.",
         )
 
-    if not resend.api_key:
+    if not email_configured():
         raise HTTPException(
             status_code=500,
-            detail="RESEND_API_KEY is not configured.",
+            detail="Email is not configured. Connect Microsoft 365 in System Overview.",
         )
 
     try:
@@ -4711,7 +4712,7 @@ def send_marketing_campaign(
         )
 
         try:
-            resend.Emails.send(
+            send_email(
                 {
                     "from": sender_email,
                     "to": [contact.email],
@@ -4812,10 +4813,10 @@ def send_test_email(user: User = Depends(staff_user)):
     )
     test_email_to = os.getenv("TEST_EMAIL_TO")
 
-    if not resend_api_key:
+    if not email_configured():
         raise HTTPException(
             status_code=500,
-            detail="RESEND_API_KEY is not configured.",
+            detail="Email is not configured. Connect Microsoft 365 in System Overview.",
         )
 
     if not test_email_to:
@@ -4827,7 +4828,7 @@ def send_test_email(user: User = Depends(staff_user)):
     try:
         resend.api_key = resend_api_key
 
-        response = resend.Emails.send(
+        response = send_email(
             {
                 "from": email_from,
                 "to": [test_email_to],

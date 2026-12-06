@@ -1,3 +1,4 @@
+from app.mail.delivery import send_email, email_configured
 import os
 import html
 import resend
@@ -203,4 +204,4 @@ def send_revenue_proposal_email(
     if attachments:
         params["attachments"] = attachments
 
-    return resend.Emails.send(params)
+    return send_email(params)

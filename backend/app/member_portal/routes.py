@@ -1,3 +1,4 @@
+from app.mail.delivery import send_email, email_configured
 import resend
 import httpx
 import os
@@ -345,15 +346,10 @@ def create_member_invite(
     email_sent = False
     email_error = None
 
-    if resend_api_key:
+    if email_configured():
         try:
-            email_response = httpx.post(
-                "https://api.resend.com/emails",
-                headers={
-                    "Authorization": f"Bearer {resend_api_key}",
-                    "Content-Type": "application/json",
-                },
-                json={
+            send_email(
+                {
                     "from": sender_email,
                     "to": [member.email],
                     "subject": "Activate Your TNG Boxing Member Account",
@@ -396,15 +392,7 @@ def create_member_invite(
                     </div>
                     """,
                 },
-                timeout=10.0,
             )
-
-            if email_response.status_code >= 400:
-                raise RuntimeError(
-                    "Resend returned "
-                    f"{email_response.status_code}: "
-                    f"{email_response.text[:500]}"
-                )
 
             email_sent = True
 
@@ -412,7 +400,7 @@ def create_member_invite(
             email_error = str(exc)
 
     else:
-        email_error = "RESEND_API_KEY is not configured"
+        email_error = "Email is not configured. Connect Microsoft 365 in System Overview."
 
     if not email_sent:
         print(

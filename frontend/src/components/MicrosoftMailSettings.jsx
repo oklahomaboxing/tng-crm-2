@@ -23,9 +23,9 @@ export default function MicrosoftMailSettings() {
     setBusy(true); setError(''); try { setStatus(await call('disconnect', 'POST')); } catch (e) { setError(e.message); } finally { setBusy(false); }
   }
   return <Card id="microsoft-email"><CardContent><Stack spacing={2}>
-    <Box><Typography variant="h6" fontWeight={900}>Microsoft 365 email</Typography><Typography color="text.secondary">Send fighter welcome letters from marketing@tngboxinggym.com through Outlook. Sent messages appear in that mailbox’s Sent Items.</Typography></Box>
+    <Box><Typography variant="h6" fontWeight={900}>Microsoft 365 email</Typography><Typography color="text.secondary">Send system emails, fighter invitations, member invitations, tickets and welcome letters from marketing@tngboxinggym.com through Outlook. Sent messages appear in that mailbox’s Sent Items.</Typography></Box>
     {error && <Alert severity="error">{error}</Alert>}
-    <Alert severity={status?.connected ? 'success' : 'info'}>{status?.connected ? 'Microsoft mailbox connected. New welcome emails use Microsoft 365.' : 'Microsoft is not connected. Welcome emails continue through Resend until you connect.'}</Alert>
+    <Alert severity={status?.connected ? 'success' : 'info'}>{status?.connected ? 'Microsoft mailbox connected. System emails use Microsoft 365.' : 'Microsoft is not connected. System emails continue through Resend until you connect.'}</Alert>
     <Button onClick={() => setHelp(!help)}>{help ? 'Hide setup instructions' : 'Microsoft administrator setup instructions'}</Button>
     {help && <Box sx={{ bgcolor: 'action.hover', p: 2, borderRadius: 2 }}>
       <Typography paragraph>1. In Microsoft Entra → App registrations, create “TNGOS Mail” for your organization only.</Typography>
@@ -38,7 +38,7 @@ export default function MicrosoftMailSettings() {
     <TextField label="Directory (tenant) ID" value={tenant} onChange={e => setTenant(e.target.value)} disabled={busy} autoComplete="off" />
     <TextField label="Application (client) ID" value={client} onChange={e => setClient(e.target.value)} disabled={busy} autoComplete="off" />
     <TextField label="Client secret value" type="password" value={secret} onChange={e => setSecret(e.target.value)} disabled={busy} autoComplete="new-password" helperText={status?.has_client_secret ? 'A secret is securely saved. Leave blank to keep it.' : 'Stored encrypted on the server. Never paste the secret into chat.'} />
-    <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap' }}><Button variant="contained" disabled={busy || !tenant.trim() || !client.trim() || (!secret && !status?.has_client_secret)} onClick={connect}>{busy ? 'Connecting…' : status?.connected ? 'Reconnect Microsoft 365' : 'Save & connect Microsoft 365'}</Button>{status?.connected && <Button disabled={busy} onClick={disconnect}>Disconnect Microsoft — use Resend for new welcome emails</Button>}</Stack>
+    <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap' }}><Button variant="contained" disabled={busy || !tenant.trim() || !client.trim() || (!secret && !status?.has_client_secret)} onClick={connect}>{busy ? 'Connecting…' : status?.connected ? 'Reconnect Microsoft 365' : 'Save & connect Microsoft 365'}</Button>{status?.connected && <Button disabled={busy} onClick={disconnect}>Disconnect Microsoft — use Resend for new system emails</Button>}</Stack>
     <Typography variant="caption" color="text.secondary">Connecting does not send any email. Existing unconfirmed emails retain their original provider for duplicate protection. Other TNGOS email workflows keep their existing configuration.</Typography>
   </Stack></CardContent></Card>;
 }

@@ -105,3 +105,47 @@ class MatchmakingLibraryTests(unittest.TestCase):
    with self.assertRaisesRegex(RuntimeError,'fixture template failure'):self.convert(offer)
   finally:event.remove(Session,'before_flush',fail_template)
   self.db.expire_all();self.assertEqual(self.db.query(BoxingBout).count(),0);self.assertEqual(self.db.query(BoxingContract).count(),0);self.assertIsNone(self.db.get(type(offer),offer.id).bout_id)
+
+ def offer_payload(self, **extra):
+  return {'event_id':self.event.id,'fighter_id':self.red.id,'opponent_id':self.blue.id,'proposed_weight':135,'rounds':4,'send':True,**extra}
+ def test_new_offer_immediately_creates_linked_draft_and_seller_links(self):
+  from app.ticketing.models import EventSeller
+  from app.matchmaker.models import BoxingFightOffer
+  with patch('requests.post') as external:
+   r=self.client.post('/api/boxing/offers',headers=self.headers(),json=self.offer_payload())
+   self.assertEqual(r.status_code,200,r.text);external.assert_not_called()
+  row=r.json();bout=self.db.get(BoxingBout,row['bout_id']);self.assertEqual(bout.status,'draft');self.assertEqual(bout.rounds,4)
+  self.assertEqual(self.db.query(EventSeller).filter_by(event_id=self.event.id).count(),2)
+  self.assertEqual(self.db.query(BoxingContract).count(),0)
+  offer=self.db.get(BoxingFightOffer,row['id']);offer.status='declined';self.db.commit()
+  self.assertIsNotNone(self.db.get(BoxingBout,bout.id))
+ def test_offer_reuses_pair_and_rejects_conflicting_opponent_or_terms(self):
+  first=self.client.post('/api/boxing/offers',headers=self.headers(),json=self.offer_payload(send=False)).json()
+  reverse=self.client.post('/api/boxing/offers',headers=self.headers(),json=self.offer_payload(fighter_id=self.blue.id,opponent_id=self.red.id))
+  self.assertEqual(reverse.status_code,200,reverse.text);self.assertEqual(reverse.json()['bout_id'],first['bout_id'])
+  third=BoxingFighter(legal_name='Third');self.db.add(third);self.db.commit()
+  for changes in ({'opponent_id':third.id},{'rounds':6}):
+   r=self.client.post('/api/boxing/offers',headers=self.headers(),json=self.offer_payload(**changes));self.assertEqual(r.status_code,409,r.text)
+  self.assertEqual(self.db.query(BoxingBout).count(),1)
+ def test_linked_offer_acceptance_generates_contract_without_duplicate_bout(self):
+  from app.matchmaker.models import BoxingFightOffer
+  r=self.client.post('/api/boxing/offers',headers=self.headers(),json=self.offer_payload());self.assertEqual(r.status_code,200,r.text)
+  offer=self.db.get(BoxingFightOffer,r.json()['id']);offer.status='accepted';self.db.commit()
+  result=self.convert(offer);self.assertEqual(result.status_code,200,result.text)
+  self.assertEqual(result.json()['bout']['id'],r.json()['bout_id']);self.assertEqual(self.db.query(BoxingBout).count(),1)
+  self.assertEqual(self.convert(offer).status_code,200)
+ @unittest.skipUnless(support.TEST_DATABASE_URL,'Requires isolated PostgreSQL')
+ def test_concurrent_new_offers_share_one_draft_bout(self):
+  from concurrent.futures import ThreadPoolExecutor
+  from threading import Barrier
+  from app.database import SessionLocal
+  from app.main import app
+  def separate_db():
+   with SessionLocal() as db:yield db
+  app.dependency_overrides[get_db]=separate_db;body=self.offer_payload();gate=Barrier(2)
+  def run(_):
+   gate.wait();r=self.client.post('/api/boxing/offers',headers=self.headers(),json=body);return r.status_code,r.json()
+  with ThreadPoolExecutor(max_workers=2) as pool:results=list(pool.map(run,range(2)))
+  self.assertEqual([r[0] for r in results],[200,200],results)
+  self.assertEqual(results[0][1]['bout_id'],results[1][1]['bout_id'])
+  self.assertEqual(self.db.query(BoxingBout).count(),1)

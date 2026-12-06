@@ -13,7 +13,7 @@ class ActivationEmailResetTests(unittest.TestCase):
  tearDown=support.StabilizationTests.tearDown
  headers=support.StabilizationTests.headers
  def invite(self,**body):
-  with patch.dict(os.environ,{'RESEND_API_KEY':'test-only'}),patch('app.member_portal.routes.httpx.post',return_value=Mock(status_code=200)):
+  with patch.dict(os.environ,{'RESEND_API_KEY':'test-only'}),patch('app.member_portal.routes.send_email',return_value={'id':'fixture'}):
    return self.client.post('/api/member/admin/reset-activation' if body.get('replace_existing') else '/api/member/admin/invite',headers=self.headers(),json={'member_id':self.member.id,**body})
  def test_correct_email_resend_invalidates_old_link_and_updates_prepared_login(self):
   self.member.phone='4055550100';self.db.commit();prepare_accounts(self.db,{self.member.id});self.db.commit()
@@ -33,7 +33,7 @@ class ActivationEmailResetTests(unittest.TestCase):
   self.assertEqual(self.invite(email='taken@example.com',replace_existing=True).status_code,409)
   for role in ('rep','member','fighter'):
    r=self.client.post('/api/member/admin/invite',headers=self.headers(role),json={'member_id':self.member.id,'email':'new@example.com','replace_existing':True});self.assertEqual(r.status_code,403)
-  with patch.dict(os.environ,{'RESEND_API_KEY':'test-only'}),patch('app.member_portal.routes.httpx.post',return_value=Mock(status_code=503,text='test failure')):
+  with patch.dict(os.environ,{'RESEND_API_KEY':'test-only'}),patch('app.member_portal.routes.send_email',side_effect=RuntimeError('test failure')):
    r=self.client.post('/api/member/admin/invite',headers=self.headers(),json={'member_id':self.member.id,'email':'new@example.com','replace_existing':True});self.assertEqual(r.status_code,502)
   self.db.expire_all();self.assertEqual(self.db.get(Member,self.member.id).email,original)
   r=self.client.post('/api/member/activate',json={'token':old.json()['activation_token'],'password':'NewFixturePass123!'});self.assertEqual(r.status_code,200,r.text)

@@ -1,3 +1,4 @@
+from app.mail.delivery import send_email, email_configured
 from datetime import datetime, timedelta
 import os
 
@@ -126,7 +127,7 @@ def run_due_followups(db, event_id=None):
             or "TNG Boxing <marketing@tngboxinggym.com>"
         )
 
-        if not api_key or not email_from:
+        if not email_configured() or not email_from:
             summary["skipped"] += 1
             continue
 
@@ -197,7 +198,7 @@ TNG Promotions
         resend.api_key = api_key
 
         try:
-            result = resend.Emails.send({
+            result = send_email({
                 "from": email_from,
                 "to": [organization.email],
                 "reply_to": [os.getenv("REVENUE_REPLY_TO") or "revenue@inbound.tngboxinggym.com"],

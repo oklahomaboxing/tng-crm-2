@@ -1,4 +1,5 @@
 """Account renewal notifications: persistent claims, consent checks and no billing mutations."""
+from app.mail.delivery import send_email, email_configured
 import asyncio,hashlib,json,os,re
 from datetime import datetime,timedelta,timezone
 from html import escape
@@ -177,7 +178,7 @@ def process(db,now=None,limit=25):
         if same_day:row.status='cancelled';row.reason='already_notified_today';db.commit();continue
         try:
             if row.channel=='email':
-                if not os.getenv('RESEND_API_KEY'):raise RuntimeError('email_not_configured')
+                if not email_configured():raise RuntimeError('email_not_configured')
                 service=None
             else:
                 service=notification_service
@@ -192,9 +193,9 @@ def process(db,now=None,limit=25):
         try:
             if row.channel=='email':
                 import resend
-                resend.api_key=os.environ['RESEND_API_KEY']
+                resend.api_key=os.getenv('RESEND_API_KEY')
                 renewal_link=escape(os.getenv('TNG_APP_URL','https://tngos.tngboxinggym.com').rstrip('/')+'/',quote=True)
-                result=resend.Emails.send({'from':os.getenv('RESEND_FROM_EMAIL','TNG Boxing <marketing@tngboxinggym.com>'),'to':[row.recipient],'subject':'Your TNG Boxing membership period is ending','text':text,'html':f'<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;padding:24px"><h2 style="color:#d71932">TNG BOXING</h2><p>{escape(text)}</p><p><a href="{renewal_link}">View membership and renewal options</a></p><p>No payment is charged by this reminder.</p></div>'},options={'idempotency_key':f'tng-renewal-{row.id}'})
+                result=send_email({'from':os.getenv('RESEND_FROM_EMAIL','TNG Boxing <marketing@tngboxinggym.com>'),'to':[row.recipient],'subject':'Your TNG Boxing membership period is ending','text':text,'html':f'<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;padding:24px"><h2 style="color:#d71932">TNG BOXING</h2><p>{escape(text)}</p><p><a href="{renewal_link}">View membership and renewal options</a></p><p>No payment is charged by this reminder.</p></div>'},options={'idempotency_key':f'tng-renewal-{row.id}'})
                 provider_id=result.get('id') if isinstance(result,dict) else None
             else:
                 from twilio.rest import Client
@@ -250,7 +251,7 @@ def overview(response:Response,db=Depends(get_db),user=Depends(current_user)):
     recent=db.query(RenewalReminder).order_by(RenewalReminder.id.desc()).limit(100).all()
     return {'settings':{key:getattr(cfg,key) for key in SettingsInput.model_fields},'timezone':'America/Chicago','sending_hours':'10 AM–6 PM Central','worker_configured':os.getenv('MEMBERSHIP_REMINDERS_WORKER_ENABLED','1')=='1','last_worker_check':worker.last_completed_at.isoformat()+'Z' if worker else None,'preview':[{k:v for k,v in item.items() if k!='recipient'} for item in preview],
         'recent':[{'id':r.id,'member_id':r.member_id,'expiry_date':r.expiry_date,'lead_days':r.lead_days,'channel':r.channel,'status':r.status,'reason':r.reason,'submitted_at':r.submitted_at} for r in recent],
-        'email_configured':bool(os.getenv('RESEND_API_KEY')),'sms_configured':all(bool(os.getenv(k)) for k in ('TWILIO_ACCOUNT_SID','TWILIO_AUTH_TOKEN','TWILIO_PHONE_NUMBER')),
+        'email_configured':email_configured(),'sms_configured':all(bool(os.getenv(k)) for k in ('TWILIO_ACCOUNT_SID','TWILIO_AUTH_TOKEN','TWILIO_PHONE_NUMBER')),
         'notice':'Accepted means the provider accepted submission, not inbox/handset delivery. Uncertain submissions are not automatically replayed.'}
 
 @router.put('')

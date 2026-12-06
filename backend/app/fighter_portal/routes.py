@@ -1,3 +1,4 @@
+from app.mail.delivery import send_email, email_configured
 from app.ticketing.sales_links import public_sales_url
 import json
 from fastapi.responses import StreamingResponse
@@ -522,11 +523,11 @@ def create_fighter_invite(
     email_sent = False
     email_error = None
 
-    if resend_api_key:
+    if email_configured():
         try:
             resend.api_key = resend_api_key
 
-            resend.Emails.send(
+            send_email(
                 {
                     "from": sender_email,
                     "to": [email],
@@ -624,8 +625,7 @@ def create_fighter_invite(
 
     else:
         email_error = (
-            "RESEND_API_KEY is not "
-            "configured"
+            "Email is not configured. Connect Microsoft 365 in System Overview."
         )
 
     return {

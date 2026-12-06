@@ -223,10 +223,10 @@ def send_welcome(db,payload,key):
         db.commit()
         if not claimed:raise MailSubmissionError('Email is already being processed','409')
     headers={'Authorization':'Bearer '+token,'client-request-id':attempt.request_id,'return-client-request-id':'true'}
-    message={'subject':payload['subject'],'body':{'contentType':'HTML','content':payload['html']},
+    message={'subject':payload['subject'],'body':{'contentType':'HTML' if payload.get('html') else 'Text','content':payload.get('html') or payload.get('text','')},
              'toRecipients':[{'emailAddress':{'address':email}} for email in payload['to']],
-             'replyTo':[{'emailAddress':{'address':MAILBOX}}],
-             'attachments':[{'@odata.type':'#microsoft.graph.fileAttachment','name':a['filename'],'contentType':a.get('content_type','application/pdf'),'contentBytes':a['content']} for a in payload.get('attachments',[])]}
+             'replyTo':[{'emailAddress':{'address':address}} for address in (payload.get('reply_to') or [MAILBOX])],
+             'attachments':[{'@odata.type':'#microsoft.graph.fileAttachment','name':a['filename'],'contentType':a.get('content_type') or ('image/png' if a['filename'].lower().endswith('.png') else 'application/pdf'),'contentBytes':a['content'], **({'contentId':a['content_id'],'isInline':True} if a.get('content_id') else {})} for a in payload.get('attachments',[])]}
     if payload.get('cc'):message['ccRecipients']=[{'emailAddress':{'address':email}} for email in payload['cc']]
     try:
         r=requests.post(GRAPH+'/me/sendMail',headers=headers,json={'message':message,'saveToSentItems':True},timeout=20,allow_redirects=False)

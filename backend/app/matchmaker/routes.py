@@ -1,3 +1,4 @@
+from app.mail.delivery import send_email, email_configured
 import resend
 from datetime import datetime
 import os
@@ -22,7 +23,7 @@ from reportlab.platypus import (
 )
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Response, Request
 from sqlalchemy.orm import Session
-from sqlalchemy import or_, inspect, text
+from sqlalchemy import or_, inspect, text, func
 from ..database import get_db, engine
 from ..models import User
 from ..core.permissions import (
@@ -2821,7 +2822,7 @@ def build_matchmaker_router(current_user_dependency):
 
         api_key = os.getenv("OPENAI_API_KEY")
 
-        if not api_key:
+        if not email_configured():
             raise HTTPException(
                 status_code=503,
                 detail="OPENAI_API_KEY is not configured.",
@@ -3851,7 +3852,7 @@ Rules:
 
         api_key = os.getenv("OPENAI_API_KEY")
 
-        if not api_key:
+        if not email_configured():
             raise HTTPException(
                 status_code=503,
                 detail="OPENAI_API_KEY is not configured on the server.",
@@ -6872,10 +6873,10 @@ Do not add fake ticket information.
 
         resend_api_key = os.getenv("RESEND_API_KEY")
 
-        if not resend_api_key:
+        if not email_configured():
             raise HTTPException(
                 status_code=500,
-                detail="RESEND_API_KEY is not configured.",
+                detail="Email is not configured. Connect Microsoft 365 in System Overview.",
             )
 
         resend.api_key = resend_api_key
@@ -6915,7 +6916,7 @@ Do not add fake ticket information.
 
         event_date = contract.event_date or ""
 
-        resend.Emails.send(
+        send_email(
             {
                 "from": sender_email,
                 "to": [fighter_email],
@@ -9702,6 +9703,39 @@ Do not add fake ticket information.
         return [staff_offer_dict(row) for row in rows]
 
 
+    def attach_offer_bout(db, offer):
+        # Serialize all card changes for this event; opposite-corner offers reuse the draft.
+        event = db.query(BoxingEvent).filter_by(id=offer.event_id).with_for_update().first()
+        if not event:
+            raise HTTPException(404, "Event not found")
+        ids = [offer.fighter_id, offer.opponent_id]
+        rows = db.query(BoxingBout).filter(
+            BoxingBout.event_id == event.id,
+            BoxingBout.status.notin_(["void", "cancelled", "canceled", "withdrawn", "declined", "rejected", "removed", "deleted"]),
+            or_(BoxingBout.red_fighter_id.in_(ids), BoxingBout.blue_fighter_id.in_(ids)),
+        ).all()
+        if rows:
+            if len(rows) != 1 or {rows[0].red_fighter_id, rows[0].blue_fighter_id} != set(ids):
+                raise HTTPException(409, "One fighter already has a bout on this event. Remove that bout before offering another opponent.")
+            bout = rows[0]
+            if bout.status != "draft":
+                raise HTTPException(409, "This matchup is already beyond draft. Review the existing bout directly.")
+            if (bout.rounds != offer.rounds or bout.bout_type != offer.bout_type
+                    or bout.weight_agreed != offer.proposed_weight):
+                raise HTTPException(409, "Offer weight, rounds or bout type differ from the existing draft bout. Review the card terms first.")
+        else:
+            last_order = db.query(func.max(BoxingBout.bout_order)).filter_by(event_id=event.id).scalar() or 0
+            bout = BoxingBout(event_id=event.id, red_fighter_id=offer.fighter_id,
+                blue_fighter_id=offer.opponent_id, rounds=offer.rounds,
+                weight_agreed=offer.proposed_weight, bout_type=offer.bout_type,
+                status="draft", bout_order=last_order + 1,
+                notes="Match offer pending agreement. This draft is not a confirmed fight.",
+                red_purse=offer.proposed_purse or 0, blue_purse=0, match_score=offer.match_score)
+            db.add(bout)
+            db.flush()
+        offer.bout_id = bout.id
+
+
     @router.post("/offers")
     def create_fight_offer(
         data: dict,
@@ -9994,6 +10028,7 @@ Do not add fake ticket information.
             * (offer.per_diem_days or 0)
         )
 
+        attach_offer_bout(db, offer)
         db.add(offer)
         db.commit()
         db.refresh(offer)
@@ -10263,7 +10298,7 @@ Do not add fake ticket information.
                 "contract": {"id": offer.contract_id},
                 "already_converted": True,
             }
-        if offer.bout_id or offer.contract_id:
+        if offer.contract_id and not offer.bout_id:
             raise HTTPException(status_code=409, detail="This offer has an incomplete card link; ask staff to review it")
 
         fighter = (
@@ -10312,6 +10347,9 @@ Do not add fake ticket information.
             )
             .all()
         )
+
+        if offer.bout_id and not any(row.id == offer.bout_id for row in conflicts):
+            raise HTTPException(409, "The linked bout was removed or cancelled. Create a new offer for the replacement matchup.")
 
         reusable = None
         if conflicts:

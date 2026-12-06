@@ -256,11 +256,11 @@ class StabilizationTests(unittest.TestCase):
         other=Member(first_name="Invite",last_name="Test",email="invite@example.com")
         self.db.add(other);self.db.commit()
         with patch.dict(os.environ,{"RESEND_API_KEY":"test-only"}), \
-             patch("app.member_portal.routes.httpx.post", return_value=Mock(status_code=503, text="offline test failure")):
+             patch("app.member_portal.routes.send_email", side_effect=RuntimeError("offline test failure")):
             response=self.client.post("/api/member/admin/invite",json={"member_id":other.id},headers=self.headers())
             self.assertEqual(response.status_code,502,response.text)
             self.assertEqual(self.db.query(MemberInvite).count(),0)
-            with patch("app.member_portal.routes.httpx.post",return_value=Mock(status_code=200)):
+            with patch("app.member_portal.routes.send_email",return_value={"id":"fixture"}):
                 response=self.client.post("/api/member/admin/invite",json={"member_id":other.id},headers=self.headers())
                 self.assertEqual(response.status_code,200,response.text)
                 self.assertTrue(response.json()["email_sent"])

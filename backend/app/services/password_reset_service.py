@@ -1,3 +1,4 @@
+from app.mail.delivery import send_email, email_configured
 import base64
 import hashlib
 import hmac
@@ -132,8 +133,8 @@ def send_password_reset_email(
         "TNG Boxing <noreply@tngboxinggym.com>",
     )
 
-    if not api_key:
-        raise RuntimeError("RESEND_API_KEY is not configured.")
+    if not email_configured():
+        raise RuntimeError("Email is not configured. Connect Microsoft 365 in System Overview.")
 
     resend.api_key = api_key
 
@@ -144,7 +145,7 @@ def send_password_reset_email(
 
     safe_name = recipient_name.strip() or "TNG OS user"
 
-    resend.Emails.send(
+    send_email(
         {
             "from": from_email,
             "to": [recipient_email],
