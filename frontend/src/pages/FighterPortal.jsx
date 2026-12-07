@@ -1000,7 +1000,7 @@ const [photoWorking, setPhotoWorking] = useState(false);
 
   const cards = [
     {
-      title: "Fight Offers",
+      title: "Bout Agreements",
       value: `${
         fightOffers.filter((offer) =>
           ![
@@ -1018,7 +1018,7 @@ const [photoWorking, setPhotoWorking] = useState(false);
         ).length
       } pending`,
       note:
-        "View, accept or decline fight offers.",
+        "Review existing bout agreements. New bout contracts appear in Contracts.",
     },
     {
       title: "Contracts",
@@ -1451,7 +1451,7 @@ const [photoWorking, setPhotoWorking] = useState(false);
           }}
         >
           <h2 style={{ marginTop: 0 }}>
-            Fight Offers
+            Bout Agreements
           </h2>
 
           {!fightOffers.length ? (

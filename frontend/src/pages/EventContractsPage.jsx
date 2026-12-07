@@ -43,10 +43,12 @@ export default function EventContractsPage({
 }) {
   return (
           <Stack spacing={2}>
+            <Alert severity="info">Prepare a separate contract for each corner. Review purses, weight, commission and travel terms, then generate the document and send it for signature. Ticket-seller links are created with the bout.</Alert>
+            {!activeBouts.length && <Alert severity="warning">No bouts yet. Open Bouts & contracts → Create bout first.</Alert>}
             <Box><SignedContractLibrary eventId={eventId}/></Box>
             <DocuSignConnectionPanel />
             {activeBouts.map((bout, index) => (
-              <Card key={bout.id}>
+              <Card id={`bout-contract-${bout.id}`} key={bout.id}>
                 <CardContent>
                   <Stack
                     direction={{ xs: "column", sm: "row" }}

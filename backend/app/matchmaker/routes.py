@@ -9736,6 +9736,52 @@ Do not add fake ticket information.
         offer.bout_id = bout.id
 
 
+    @router.post("/events/{event_id}/bouts/sync")
+    def sync_event_bouts(event_id: int, db: Session = Depends(get_db), user=Depends(current_user_dependency)):
+        """Idempotent migration of current negotiations; never alters signed contracts."""
+        require_staff(user)
+        event = db.query(BoxingEvent).filter_by(id=event_id).with_for_update().first()
+        if not event:
+            raise HTTPException(404, "Event not found")
+        if str(event.status or '').lower() in {'completed','finished','archived','cancelled','canceled'}:
+            raise HTTPException(409, "Closed events cannot import pending matches")
+        rows = db.query(BoxingFightOffer).filter(BoxingFightOffer.event_id == event_id,
+            BoxingFightOffer.status.in_(['draft','sent','viewed','accepted'])).order_by(BoxingFightOffer.id.desc()).all()
+        linked = 0
+        issues = []
+        seen = set()
+        for offer in rows:
+            pair = tuple(sorted([offer.fighter_id, offer.opponent_id or 0]))
+            if pair in seen:
+                continue
+            seen.add(pair)
+            if offer.bout_id:
+                continue
+            try:
+                with db.begin_nested():
+                    attach_offer_bout(db, offer)
+                    db.flush()
+                linked += 1
+            except HTTPException as exc:
+                issues.append({'offer_id': offer.id, 'reason': exc.detail})
+        from app.ticketing.automation import ensure_bout_ticket_sellers
+        bouts = db.query(BoxingBout).filter_by(event_id=event_id).all()
+        sellers = sum(ensure_bout_ticket_sellers(db.connection(), bout) for bout in bouts)
+        db.commit()
+        return {'linked_matches': linked, 'created_sellers': sellers, 'issues': issues}
+
+    @router.get("/events/{event_id}/bout-selling")
+    def event_bout_selling(event_id: int, db: Session = Depends(get_db), user=Depends(current_user_dependency)):
+        require_staff(user)
+        from app.ticketing.models import EventSeller
+        from app.ticketing.sales_links import public_sales_url
+        from app.fighter_portal.models import FighterAccount
+        rows = db.query(EventSeller).filter_by(event_id=event_id, seller_type='fighter').all()
+        accounts = {row.fighter_id for row in db.query(FighterAccount).filter(FighterAccount.fighter_id.in_([s.seller_ref_id for s in rows])).all()}
+        return [{'fighter_id': row.seller_ref_id, 'active': row.active,
+            'portal_ready': row.seller_ref_id in accounts,
+            'ticket_url': public_sales_url(event_id, row.public_code)} for row in rows]
+
     @router.post("/offers")
     def create_fight_offer(
         data: dict,

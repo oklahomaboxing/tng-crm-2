@@ -128,7 +128,7 @@ export default function AutoMatchPlanner({
 
     try {
       const offer = await request(
-        "/api/boxing/offers",
+        "/api/boxing/bouts",
         {
           method: "POST",
           headers: {
@@ -138,16 +138,16 @@ export default function AutoMatchPlanner({
           body: JSON.stringify({
             event_id:
               Number(eventId),
-            fighter_id:
+            red_fighter_id:
               proposal.red_fighter_id,
-            opponent_id:
+            blue_fighter_id:
               proposal.blue_fighter_id,
-            proposed_weight:
+            weight_agreed:
               proposal.proposed_weight,
             rounds:
               proposal.recommended_rounds,
             bout_type: "pro",
-            proposed_purse: 0,
+            red_purse: 0,
             ticket_commission_percent: 0,
             match_score:
               proposal.match_score,
@@ -165,7 +165,7 @@ export default function AutoMatchPlanner({
       }));
 
       setMessage(
-        `Fight offer #${offer.id} sent. Draft bout #${offer.bout_id} is on the event card.`
+        `Draft bout #${offer.id} created with both fighter ticket-seller links.`
       );
     } catch (err) {
       setError(err.message);
@@ -507,7 +507,7 @@ export default function AutoMatchPlanner({
                           {sent[key] ? (
                             <Chip
                               color="success"
-                              label={`Offer #${sent[key]} Sent`}
+                              label={`Bout #${sent[key]} created`}
                             />
                           ) : (
                             <Button
@@ -521,7 +521,7 @@ export default function AutoMatchPlanner({
                                 )
                               }
                             >
-                              Send Offer
+                              Create bout
                             </Button>
                           )}
                         </Stack>

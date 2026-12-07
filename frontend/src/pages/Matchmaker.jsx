@@ -188,8 +188,8 @@ function MatchmakerContent() {
   const [addedCardBout,setAddedCardBout]=useState(null);
   const bookingInProgress=useRef(false);
   const [eventWorkspaceId, setEventWorkspaceId] = useState("");
-  const [workspaceInitialTab, setWorkspaceInitialTab] = useState(0);
-  function openWorkspace(id, initialTab = 0) { setWorkspaceInitialTab(initialTab); setEventWorkspaceId(id); window.scrollTo({ top: 0 }); }
+  const [workspaceInitialTab, setWorkspaceInitialTab] = useState(18);
+  function openWorkspace(id, initialTab = 18) { setWorkspaceInitialTab(initialTab); setEventWorkspaceId(id); window.scrollTo({ top: 0 }); }
   function navigatePromoter(next) { setResult(null); setSocialOpen(false); setPromoterPage(next); window.scrollTo({ top: 0 }); }
   const [promoterPage, setPromoterPage] = useState("home");
   const [weightDivision, setWeightDivision] = useState("");
@@ -1708,6 +1708,7 @@ function MatchmakerContent() {
         <nav className="promotion-nav" aria-label="Promoter navigation">
           {[["home", "Overview"], ["finder", "Regional finder"], ["scouting", "Boxer database"], ["events", "Events"], ["fighter-pool", "Fighter pool"], ["matchmaking", "Matchmaking"], ["managers", "Managers"]].map(([key, label]) => <Button key={key} aria-current={promoterPage === key ? "page" : undefined} onClick={() => navigatePromoter(key)}>{label}</Button>)}
         </nav>
+        <Card variant="outlined"><CardContent><Stack direction={{xs:'column',md:'row'}} spacing={2} alignItems={{xs:'stretch',md:'center'}}><Box sx={{flex:1}}><Typography variant="h6" fontWeight={900}>Bouts, contracts & ticket sellers</Typography><Typography color="text.secondary">Choose your event to create bouts, prepare both contracts and manage fighter ticket links.</Typography></Box><TextField select label="Event" value={eventId || ''} onChange={e=>setEventId(e.target.value)} sx={{minWidth:220}}>{events.map(e=><MenuItem key={e.id} value={e.id}>{e.name}</MenuItem>)}</TextField><Button variant="contained" disabled={!eventId} onClick={()=>openWorkspace(eventId,18)}>Open bouts & contracts</Button></Stack></CardContent></Card>
         <Stack direction="row" sx={{justifyContent:"flex-end"}}><SignedContractLibrary eventId={eventId?Number(eventId):null} onOpenEventContracts={id=>openWorkspace(id,2)}/></Stack>
         {addedCardBout&&<Alert severity="success" action={<Button color="inherit" onClick={()=>openWorkspace(addedCardBout.eventId,1)}>Open fight card</Button>}>Draft bout #{addedCardBout.id} is on the card. Fighter agreement and contract signing remain separate.</Alert>}
         {promoterPage === "home" && <PromoterOverview events={events} fighters={fighters} eligible={eligible} onNavigate={navigatePromoter} onCreate={() => setEventOpen(true)} onOpen={openWorkspace} onCopyRegistration={copyFighterRegistrationLink} />}

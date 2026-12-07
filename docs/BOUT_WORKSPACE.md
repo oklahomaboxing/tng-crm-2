@@ -1,0 +1,13 @@
+# Bout-first event workspace
+
+Events now open on Bouts & contracts. Promoter also has an event selector and Open bouts & contracts action. Old section=offers links open the new desk. New manual bouts and match suggestions use POST /api/boxing/bouts directly; there is no new negotiation step. Historical offer records remain for audit and older clients.
+
+Each bout shows both corners, weight, rounds, each contract status, seller-link status and whether a fighter portal account is linked. Create bout prepares seller links atomically via the existing ORM automation. It does not confirm a fight, sign a contract or send messages. Review / generate contracts opens and expands that bout's contract editor; each corner is reviewed, generated and sent separately. Ticket sales remain subject to the existing event/seller sales window and ticket inventory.
+
+Opening an event calls the staff-only, idempotent POST /api/boxing/events/{id}/bouts/sync. Current draft/sent/viewed/accepted negotiation rows without bout links are attached to existing matching drafts or become draft bouts. Latest active records per pairing take precedence. Declined, withdrawn and superseded/countered records are not imported. Conflicting bookings/terms are reported without overwriting card or contract data. Closed events are not imported. Existing seller codes, explicit inactive settings and sales history are preserved; missing seller records are repaired. No invitations or emails are sent by synchronization.
+
+GET /api/boxing/events/{id}/bout-selling is staff-only and returns the event's fighter seller links and account-link readiness. Fighter /me/ticket-sales already reads these same seller records. Account linked is not a guarantee that the person has completed activation. Send portal invite is a separate, explicit staff action with a recipient confirmation; email-provider errors remain visible. No password or activated account is created silently.
+
+Remove bout uses the existing cancellation flow with a required reason, retaining history. Existing active seller links are not automatically disabled by removal; review ticket settings when removing a fighter with existing sales. The release does not silently change sold-ticket attribution, commissions or refund policy.
+
+Validation: SQLite and dedicated PostgreSQL regression coverage for legacy match import, repeated synchronization, duplicate/conflict handling, staff access, seller creation and fighter portal ticket-link visibility. Frontend navigation tests and production build. Local browser checks use synthetic event/fighters only and do not send messages.

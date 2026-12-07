@@ -149,3 +149,30 @@ class MatchmakingLibraryTests(unittest.TestCase):
   self.assertEqual([r[0] for r in results],[200,200],results)
   self.assertEqual(results[0][1]['bout_id'],results[1][1]['bout_id'])
   self.assertEqual(self.db.query(BoxingBout).count(),1)
+
+ def test_existing_matches_sync_to_bouts_and_both_ticket_portals_idempotently(self):
+  from app.matchmaker.models import BoxingFightOffer
+  from app.ticketing.models import EventSeller
+  from app.fighter_portal.models import FighterAccount
+  offer=BoxingFightOffer(event_id=self.event.id,fighter_id=self.red.id,opponent_id=self.blue.id,status='sent',rounds=4,bout_type='pro',proposed_weight=135)
+  self.db.add(offer);self.db.commit()
+  path=f'/api/boxing/events/{self.event.id}/bouts/sync'
+  with patch('requests.post') as external:
+   first=self.client.post(path,headers=self.headers());self.assertEqual(first.status_code,200,first.text)
+   self.assertEqual(first.json()['linked_matches'],1)
+   self.assertEqual(self.client.post(path,headers=self.headers()).json()['linked_matches'],0);external.assert_not_called()
+  sellers=self.db.query(EventSeller).filter_by(event_id=self.event.id).all();self.assertEqual(len(sellers),2)
+  self.db.add(FighterAccount(fighter_id=self.red.id,user_id=self.users['fighter'].id));self.db.commit()
+  portal=self.client.get('/api/fighter/me/ticket-sales',headers=self.headers('fighter'));self.assertEqual(portal.status_code,200,portal.text)
+  self.assertIn(self.event.name,portal.text)
+  ready=self.client.get(f'/api/boxing/events/{self.event.id}/bout-selling',headers=self.headers());self.assertEqual(ready.status_code,200,ready.text)
+  self.assertTrue(next(s for s in ready.json() if s['fighter_id']==self.red.id)['portal_ready'])
+  self.assertTrue(all(s['ticket_url'] for s in ready.json()))
+ def test_sync_skips_declined_matches_and_reports_booking_conflicts(self):
+  from app.matchmaker.models import BoxingFightOffer
+  third=BoxingFighter(legal_name='Other');self.db.add(third);self.db.flush()
+  self.db.add_all([BoxingBout(event_id=self.event.id,red_fighter_id=self.red.id,blue_fighter_id=self.blue.id,status='draft'),BoxingFightOffer(event_id=self.event.id,fighter_id=self.red.id,opponent_id=third.id,status='sent'),BoxingFightOffer(event_id=self.event.id,fighter_id=self.blue.id,opponent_id=third.id,status='declined')]);self.db.commit()
+  path=f'/api/boxing/events/{self.event.id}/bouts/sync'
+  for role in ('fighter','member','rep'):self.assertEqual(self.client.post(path,headers=self.headers(role)).status_code,403)
+  result=self.client.post(path,headers=self.headers());self.assertEqual(result.status_code,200,result.text)
+  self.assertEqual(result.json()['linked_matches'],0);self.assertEqual(len(result.json()['issues']),1);self.assertEqual(self.db.query(BoxingBout).count(),1)

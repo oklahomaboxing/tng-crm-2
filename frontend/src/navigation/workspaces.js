@@ -163,7 +163,7 @@ export function dailyWorkspaces(role) {
  const chosen=preferred.filter(page=>allowed.includes(page));
  return chosen.length?chosen:allowed.slice(0,4);
 }
-export const EVENT_SECTIONS={overview:0,'fight-card':1,contracts:2,compliance:3,checklist:4,medicals:5,expenses:6,sponsors:7,settings:8,tickets:9,matchmaking:10,fighters:11,'fight-night':12,recap:13,offers:14,'matchmaker-desk':15,concessions:16,budget:17};
+export const EVENT_SECTIONS={bouts:18,overview:0,'fight-card':1,contracts:2,compliance:3,checklist:4,medicals:5,expenses:6,sponsors:7,settings:8,tickets:9,matchmaking:10,fighters:11,'fight-night':12,recap:13,offers:18,'matchmaker-desk':15,concessions:16,budget:17};
 export function workspaceSlug(page) { return page.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); }
 export function workspaceHash(page, target = {}) {
   const params = new URLSearchParams();

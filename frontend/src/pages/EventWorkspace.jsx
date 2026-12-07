@@ -1,3 +1,4 @@
+import EventBoutDesk from "./EventBoutDesk.jsx";
 import EventBudget from '../components/EventBudget';
 import {workspaceHash} from '../navigation/workspaces';
 import ConcessionsWorkspace from "./ConcessionsWorkspace.jsx";
@@ -80,6 +81,7 @@ function statusColor(status) {
 }
 
 const eventPageTitles = {
+  18: "Bouts & contracts",
   0: "Event Home",
   1: "Fight Card",
   2: "Contracts",
@@ -113,9 +115,10 @@ function fighterLocation(fighter) {
 export default function EventWorkspace({
   eventId,
   onBack,
-  initialTab = 0,
+  initialTab = 18,
 }) {
   const [data, setData] = useState(null);
+  const [syncMessage, setSyncMessage] = useState("");
   const [tab, setTab] = useState(initialTab);
   const [toolsAnchor, setToolsAnchor] = useState(null);
   const [showReadiness, setShowReadiness] = useState(false);
@@ -171,7 +174,17 @@ export default function EventWorkspace({
   }
 
   useEffect(() => {
-    load();
+    let active = true;
+    (async()=>{
+      try {
+        const r=await fetch(`${API}/api/boxing/events/${eventId}/bouts/sync`,{method:'POST',headers:authHeaders()});
+        const result=await r.json();
+        if(active && r.ok && (result.linked_matches || result.created_sellers || result.issues?.length)) setSyncMessage(`${result.linked_matches} existing matches linked to bouts; ${result.created_sellers} seller links created.${result.issues?.length ? ` ${result.issues.length} matches need review: ${result.issues.map(i=>`#${i.offer_id}: ${i.reason}`).join('; ')}`:''}`);
+        if(active && !r.ok && r.status!==409) setSyncMessage('Existing matches could not be synchronized. Refresh this event to retry.');
+      } catch { if(active)setSyncMessage('Existing matches could not be synchronized. Refresh this event to retry.'); }
+      if(active) await load();
+    })();
+    return ()=>{active=false;};
   }, [eventId]);
 
   useEffect(() => {
@@ -1361,20 +1374,24 @@ export default function EventWorkspace({
         )}
 
         <Box component="nav" aria-label="Event workspace navigation" sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, p: 1.5, border: '1px solid', borderColor: 'divider', borderRadius: 3, bgcolor: 'background.paper' }}>
-          {[0,10,14,15,1,2,9].map(id => <Button key={id} aria-current={tab === id ? 'page' : undefined} variant={tab === id ? 'contained' : 'text'} onClick={() => setTab(id)}>{id === 0 ? 'Overview' : eventPageTitles[id]}</Button>)}
+          {[18,10,1,2,9,0].map(id => <Button key={id} aria-current={tab === id ? 'page' : undefined} variant={tab === id ? 'contained' : 'text'} onClick={() => setTab(id)}>{id === 0 ? 'Overview' : eventPageTitles[id]}</Button>)}
           <Button aria-haspopup="menu" aria-expanded={!!toolsAnchor} onClick={e=>setToolsAnchor(e.currentTarget)}>More event tools</Button>
           <Menu anchorEl={toolsAnchor} open={!!toolsAnchor} onClose={()=>setToolsAnchor(null)}>
             {[17,16,11,5,3,4,13,7,6,12,8].filter(id=>![13,16,17].includes(id)||['admin','staff'].includes(localStorage.getItem('role'))).map(id=><MenuItem key={id} selected={tab===id} onClick={()=>{setTab(id);setToolsAnchor(null);}}>{eventPageTitles[id]}</MenuItem>)}
           </Menu>
         </Box>
 
+        {syncMessage && <Alert severity="info" onClose={()=>setSyncMessage('')}>{syncMessage}</Alert>}
+        {tab === 18 && <EventBoutDesk eventId={eventId} bouts={activeBouts} fighters={fighters} onRefresh={load}
+          onContracts={bout=>{setExpandedBouts(Object.fromEntries(activeBouts.map(b=>[b.id,b.id===bout.id])));setTab(2);setTimeout(()=>document.getElementById(`bout-contract-${bout.id}`)?.scrollIntoView({behavior:'smooth',block:'start'}),100);}}
+          onFind={()=>setTab(10)} onTickets={()=>setTab(9)} onRemove={bout=>{setCancelBout(bout);setCancelBoutNotes('');setCancelBoutOpen(true);}}/>}
         {tab === 0 && <Stack spacing={2}>
           <Card className="tng-event-command" variant="outlined"><CardContent>
             <Typography variant="overline" color="primary" sx={{letterSpacing:2}}>EVENT COMMAND / {event.name}</Typography>
             <Typography variant="h5" fontWeight={900}>Build the next fight night</Typography>
             <Typography color="text.secondary" sx={{mt:1,mb:2}}>Find the right matchup, agree the terms, then prepare the card and contracts. {activeBouts.length} current bouts on this event.</Typography>
             <Box sx={{display:'grid',gridTemplateColumns:{xs:'1fr',sm:'repeat(2,minmax(0,1fr))',lg:'repeat(4,minmax(0,1fr))'},gap:2}}>
-              {[[10,'01','Find a match','Search fighters or generate match suggestions.'],[14,'02','Review offers','Track responses and add accepted matches to the card.'],[1,'03','Prepare the card','Review both corners, order and bout terms.'],[2,'04','Send contracts','Prepare documents and track signatures.']].map(([id,step,title,description])=><Box key={id}><Button className="tng-event-step" fullWidth variant="outlined" onClick={()=>setTab(id)} sx={{height:'100%',p:2,justifyContent:'flex-start',textAlign:'left',alignItems:'flex-start'}}><Box><Typography variant="caption" color="text.secondary">STEP {step}</Typography><Typography fontWeight={900}>{title}</Typography><Typography variant="body2" color="text.secondary" sx={{textTransform:'none',mt:.5}}>{description}</Typography></Box></Button></Box>)}
+              {[[10,'01','Find a match','Search fighters or generate match suggestions.'],[18,'02','Create bouts','Choose both corners and prepare ticket-seller access.'],[1,'03','Prepare the card','Review both corners, order and bout terms.'],[2,'04','Send contracts','Prepare documents and track signatures.']].map(([id,step,title,description])=><Box key={id}><Button className="tng-event-step" fullWidth variant="outlined" onClick={()=>setTab(id)} sx={{height:'100%',p:2,justifyContent:'flex-start',textAlign:'left',alignItems:'flex-start'}}><Box><Typography variant="caption" color="text.secondary">STEP {step}</Typography><Typography fontWeight={900}>{title}</Typography><Typography variant="body2" color="text.secondary" sx={{textTransform:'none',mt:.5}}>{description}</Typography></Box></Button></Box>)}
             </Box>
           </CardContent></Card>
           <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap"><Button variant="outlined" onClick={()=>setShowReadiness(v=>!v)} aria-expanded={showReadiness}>{showReadiness?'Hide':'Show'} event readiness</Button><Button variant="outlined" onClick={()=>setShowWelcome(v=>!v)} aria-expanded={showWelcome}>{showWelcome?'Hide':'Open'} fighter welcome letter</Button></Stack>
@@ -1384,7 +1401,7 @@ export default function EventWorkspace({
 
         {tab === 17 && ["admin","staff"].includes(localStorage.getItem("role")) && <EventBudget key={eventId} eventId={eventId}/>}
         {tab === 16 && ["admin","staff"].includes(localStorage.getItem("role")) && <ConcessionsWorkspace key={eventId} eventId={eventId} embedded/>}
-        {tab === 15 && <MatchmakerDesk eventId={eventId} event={event} onOpenOffers={()=>setTab(14)}/>}
+        {tab === 15 && <MatchmakerDesk eventId={eventId} event={event} onOpenOffers={()=>setTab(18)}/>}
         {tab === 13 && ["admin", "staff"].includes(localStorage.getItem("role")) && <EventRecap key={eventId} eventId={eventId} onOpenTickets={() => setTab(9)} onOpenExpenses={() => setTab(6)} onOpenContracts={() => setTab(2)} />}
         {tab === 8 && (
           <EventSettingsPage
@@ -1538,9 +1555,9 @@ export default function EventWorkspace({
         {(tab === 10 || tab === 14) && (
           <EventMatchmakingPage
             view={tab === 14 ? "offers" : "find"}
-            onOpenCard={()=>setTab(1)}
+            onOpenCard={()=>setTab(18)}
             onOpenContracts={()=>setTab(2)}
-            onOpenOffers={()=>setTab(14)}
+            onOpenOffers={()=>setTab(18)}
             eventId={eventId}
             event={event}
             bouts={bouts}

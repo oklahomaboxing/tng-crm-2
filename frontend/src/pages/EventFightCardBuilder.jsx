@@ -125,11 +125,11 @@ export default function EventFightCardBuilder({
   }
   function reviewManualOffer() {
     if (!manual.fighter_id || !manual.opponent_id || Number(manual.fighter_id)===Number(manual.opponent_id)) { setError('Choose two different fighters.'); return; }
-    setReviewAction({title:'Review fight offer', action:'Send offer', recipient:fighterName(fighterMap[manual.fighter_id]), opponent:fighterName(fighterMap[manual.opponent_id]), terms:`${manual.rounds || 4} rounds · ${manual.proposed_weight || 'Unspecified'} lb · Purse ${money(manual.proposed_purse)} · Commission ${manual.ticket_commission_percent || 0}%`, details:`Travel ${money(manual.travel_expense)} · Hotel nights ${manual.hotel_nights || 0} · Per diem ${money(manual.per_diem_daily)} × ${manual.per_diem_days || 0} days`, run:createManualOffer});
+    setReviewAction({title:'Review draft bout', action:'Create bout', recipient:fighterName(fighterMap[manual.fighter_id]), opponent:fighterName(fighterMap[manual.opponent_id]), terms:`${manual.rounds || 4} rounds · ${manual.proposed_weight || 'Unspecified'} lb · Purse ${money(manual.proposed_purse)} · Commission ${manual.ticket_commission_percent || 0}%`, details:`Travel ${money(manual.travel_expense)} · Hotel nights ${manual.hotel_nights || 0} · Per diem ${money(manual.per_diem_daily)} × ${manual.per_diem_days || 0} days`, run:createManualOffer});
   }
   function reviewAutoOffer(proposal) {
     const terms=termsFor(proposal);
-    setReviewAction({title:'Review fight offer',action:'Send offer',recipient:fighterName(proposal.red_fighter),opponent:fighterName(proposal.blue_fighter),terms:`${terms.rounds || 4} rounds · ${terms.weight || proposal.proposed_weight || 'Unspecified'} lb · Purse ${money(terms.purse)} · Commission ${terms.ticket_commission_percent || 0}%`,run:()=>sendAutoOffer(proposal)});
+    setReviewAction({title:'Review draft bout',action:'Create bout',recipient:fighterName(proposal.red_fighter),opponent:fighterName(proposal.blue_fighter),terms:`${terms.rounds || 4} rounds · ${terms.weight || proposal.proposed_weight || 'Unspecified'} lb · Purse ${money(terms.purse)} · Commission ${terms.ticket_commission_percent || 0}%`,run:()=>sendAutoOffer(proposal)});
   }
   const [cardProposal,setCardProposal]=useState(null),[cardTerms,setCardTerms]=useState({rounds:4,weight:'',red_purse:0,blue_purse:0});
   const cardLock=useRef(false);
@@ -393,7 +393,7 @@ export default function EventFightCardBuilder({
 
     try {
       const offer = await request(
-        "/api/boxing/offers",
+        "/api/boxing/bouts",
         {
           method: "POST",
           headers: {
@@ -402,11 +402,11 @@ export default function EventFightCardBuilder({
           },
           body: JSON.stringify({
             event_id: Number(eventId),
-            fighter_id:
+            red_fighter_id:
               proposal.red_fighter_id,
-            opponent_id:
+            blue_fighter_id:
               proposal.blue_fighter_id,
-            proposed_weight:
+            weight_agreed:
               Number(
                 terms.weight ||
                 proposal.proposed_weight ||
@@ -415,7 +415,7 @@ export default function EventFightCardBuilder({
             rounds:
               Number(terms.rounds || 4),
             bout_type: "pro",
-            proposed_purse:
+            red_purse:
               Number(terms.purse || 0),
             ticket_commission_percent:
               Number(
@@ -436,9 +436,7 @@ export default function EventFightCardBuilder({
       );
 
       setMessage(
-        `Offer #${offer.id} sent to ${fighterName(
-          proposal.red_fighter
-        )}. Draft bout #${offer.bout_id} is on the event card.`
+        `Draft bout #${offer.id} created. Both ticket-seller links are ready.`
       );
 
       await load();
@@ -480,7 +478,7 @@ export default function EventFightCardBuilder({
 
     try {
       const offer = await request(
-        "/api/boxing/offers",
+        "/api/boxing/bouts",
         {
           method: "POST",
           headers: {
@@ -490,11 +488,11 @@ export default function EventFightCardBuilder({
           body: JSON.stringify({
             ...manual,
             event_id: Number(eventId),
-            fighter_id:
+            red_fighter_id:
               Number(manual.fighter_id),
-            opponent_id:
+            blue_fighter_id:
               Number(manual.opponent_id),
-            proposed_weight:
+            weight_agreed:
               manual.proposed_weight === ""
                 ? null
                 : Number(
@@ -502,7 +500,7 @@ export default function EventFightCardBuilder({
                   ),
             rounds:
               Number(manual.rounds || 4),
-            proposed_purse:
+            red_purse:
               Number(
                 manual.proposed_purse || 0
               ),
@@ -533,7 +531,7 @@ export default function EventFightCardBuilder({
       );
 
       setMessage(
-        `Fight offer #${offer.id} sent. Draft bout #${offer.bout_id} is on the event card.`
+        `Draft bout #${offer.id} created. Both ticket-seller links are ready. Open contracts to review terms.`
       );
 
       setManual(blankManualOffer);
@@ -645,7 +643,7 @@ export default function EventFightCardBuilder({
           <Typography variant="h6">{reviewAction?.recipient} vs {reviewAction?.opponent}</Typography>
           <Typography>{reviewAction?.terms}</Typography>
           {reviewAction?.details&&<Typography color="text.secondary">{reviewAction.details}</Typography>}
-          <Alert severity="info">{reviewAction?.convert ? 'Creates the bout and prepares a contract from the accepted terms. Open Contracts afterward to review and send the document.' : `This sends an offer to ${reviewAction?.recipient}. The opponent needs their own agreement. No bout is confirmed by sending this offer.`}</Alert>
+          <Alert severity="info">{reviewAction?.convert ? 'Creates the bout and prepares a contract from the accepted terms. Open Contracts afterward to review and send the document.' : `This creates a draft bout and ticket-seller links for both fighters. Review contract terms next. No agreement or signature is assumed.`}</Alert>
         </Stack></DialogContent>
         <DialogActions><Button disabled={working} onClick={()=>setReviewAction(null)}>Back</Button><Button variant="contained" disabled={working} onClick={confirmAction}>{working?'Processing…':reviewAction?.action}</Button></DialogActions>
       </Dialog>
@@ -688,7 +686,7 @@ export default function EventFightCardBuilder({
                 color="text.secondary"
                 sx={{ mt: 0.5 }}
               >
-                {view === "offers" ? "Review negotiations. Add accepted offers to the card, then open contracts." : "Choose fighters and agree the bout terms. Suggestions stay drafts until you take action."}
+                {view === "offers" ? "Review negotiations. Add accepted offers to the card, then open contracts." : "Select a suggestion to create a draft bout. Both fighters get ticket-seller links; review contracts next."}
               </Typography>
             </Box>
 
@@ -714,7 +712,7 @@ export default function EventFightCardBuilder({
                 variant="outlined"
                 startIcon={<AddRoundedIcon />}
                 onClick={() =>
-                  (setManualOpen(true), setAutoOpen(false))
+                  onOpenCard ? onOpenCard() : (setManualOpen(true), setAutoOpen(false))
                 }
               >
                 Choose fighters
@@ -732,14 +730,14 @@ export default function EventFightCardBuilder({
               >
                 Find suggestions
               </Button>}
-              {onOpenOffers && view !== "offers" && <Button onClick={onOpenOffers}>Review offers ({pendingOffers.length})</Button>}
+
               {onOpenCard && <Button onClick={onOpenCard}>Open fight card</Button>}
-              {onOpenContracts && view === "offers" && <Button onClick={onOpenContracts}>Open contracts</Button>}
+              {onOpenContracts && <Button onClick={onOpenContracts}>Open contracts</Button>}
             </Stack>
           </Stack>
 
           <Box sx={{display:'grid',gridTemplateColumns:{xs:'repeat(2,minmax(0,1fr))',md:'repeat(4,minmax(0,1fr))'},gap:1,mt:2}}>
-            {[[activeBouts.length,'Card bouts'],[pendingOffers.length,'Open offers'],[acceptedReady.length,'Ready for card'],[countersWaiting.length,'Counters waiting']].map(([count,label])=><Box key={label} sx={{p:1.5,border:'1px solid',borderColor:'divider',borderRadius:2}}><Typography variant="h6" fontWeight={900}>{count}</Typography><Typography variant="caption" color="text.secondary">{label}</Typography></Box>)}
+            {[[activeBouts.length,'Card bouts'],[activeBouts.length*2,'Fighter seller slots'],[activeBouts.length,'Ready for contract review'],[autoResult?.proposals?.length || 0,'Match suggestions']].map(([count,label])=><Box key={label} sx={{p:1.5,border:'1px solid',borderColor:'divider',borderRadius:2}}><Typography variant="h6" fontWeight={900}>{count}</Typography><Typography variant="caption" color="text.secondary">{label}</Typography></Box>)}
           </Box>
 
           {error && (
@@ -1164,30 +1162,8 @@ export default function EventFightCardBuilder({
                                 xs={12}
                                 md={2}
                               >
-                                <Button
-                                  fullWidth
-                                  variant="contained"
-                                  startIcon={
-                                    <SendRoundedIcon />
-                                  }
-                                  onClick={() =>
-                                    reviewAutoOffer(
-                                      proposal
-                                    )
-                                  }
-                                  disabled={
-                                    working
-                                  }
-                                  sx={{
-                                    height:
-                                      "100%",
-                                    minHeight:
-                                      40,
-                                  }}
-                                >
-                                  Send offer
-                                </Button>
-                                <Button fullWidth variant="outlined" disabled={working || bouts.some(b=>!['void','cancelled','canceled'].includes(b.status)&&[b.red_fighter_id,b.blue_fighter_id,b.red?.id,b.blue?.id].some(id=>[proposal.red_fighter_id,proposal.blue_fighter_id].includes(id)))} onClick={()=>{const terms=termsFor(proposal);setCardTerms({rounds:terms.rounds,weight:terms.weight,red_purse:Number(terms.purse||0),blue_purse:0});setCardProposal(proposal);setError('');}}>Add to card</Button>
+
+                                <Button fullWidth variant="outlined" disabled={working || bouts.some(b=>!['void','cancelled','canceled'].includes(b.status)&&[b.red_fighter_id,b.blue_fighter_id,b.red?.id,b.blue?.id].some(id=>[proposal.red_fighter_id,proposal.blue_fighter_id].includes(id)))} onClick={()=>{const terms=termsFor(proposal);setCardTerms({rounds:terms.rounds,weight:terms.weight,red_purse:Number(terms.purse||0),blue_purse:0});setCardProposal(proposal);setError('');}}>Create bout</Button>
                               </Grid>
                             </Grid>
                           </CardContent>
