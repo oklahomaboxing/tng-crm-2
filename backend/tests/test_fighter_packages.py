@@ -78,3 +78,21 @@ class FighterPackageTests(unittest.TestCase):
    gate.wait();r=self.client.post(f'/api/ticketing/events/{event_id}/fighter-packages',headers=headers,json=payload);return r.status_code,r.json()
   with ThreadPoolExecutor(max_workers=2) as pool:results=list(pool.map(run,range(2)))
   self.assertEqual([r[0] for r in results],[200,200],results);self.assertEqual(results[0][1]['id'],results[1][1]['id']);self.assertEqual(self.db.query(PaperTicket).count(),100)
+ @unittest.skipUnless(support.TEST_DATABASE_URL,'Requires isolated PostgreSQL')
+ def test_table_replacement_serializes_with_inflight_checkout(self):
+  from concurrent.futures import ThreadPoolExecutor
+  from threading import Barrier
+  from app.database import SessionLocal,get_db
+  from app.main import app
+  self.prepare();old=EventTicketType(event_id=self.event.id,name='Table of 6',price_cents=100000,inventory=20,commission_type='none',commission_value=0,active=True);self.db.add(old);self.db.commit()
+  eid,tid=self.event.id,old.id;headers=self.headers();gate=Barrier(2)
+  def separate_db():
+   with SessionLocal() as db:yield db
+  app.dependency_overrides[get_db]=separate_db
+  def setup():
+   gate.wait();r=self.client.post(f'/api/ticketing/events/{eid}/table-stock',headers=headers,json={'request_key':str(uuid4())});return r.status_code
+  def checkout():
+   gate.wait();r=self.client.post(f'/api/ticketing/public/events/{eid}/orders',json={'buyer_name':'Table Customer','buyer_email':'fixture@example.com','items':[{'ticket_type_id':tid,'quantity':1}]});return r.status_code
+  with ThreadPoolExecutor(max_workers=2) as pool:
+   a=pool.submit(setup);b=pool.submit(checkout);outcome=(a.result(),b.result())
+  self.assertIn(outcome,[(200,400),(409,200)])

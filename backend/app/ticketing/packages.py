@@ -115,11 +115,11 @@ def create_table_stock(event_id:int,body:TableStockCreate,db:Session=Depends(get
     from app.matchmaker.models import BoxingEvent
     from .models import CentralTableStock,IssuedTicket,PaperTicket,TicketOrder
     from .service import generate_public_code
-    event=db.query(BoxingEvent).filter_by(id=event_id).with_for_update().first()
+    event=db.query(BoxingEvent).filter_by(id=event_id).with_for_update(key_share=True).first()
     if not event:raise HTTPException(404,'Event not found')
     existing=db.get(CentralTableStock,event_id)
     if existing:return table_summary(db,existing)
-    old=db.query(EventTicketType).filter(EventTicketType.event_id==event_id,EventTicketType.name.ilike('%table%')).all()
+    old=db.query(EventTicketType).filter(EventTicketType.event_id==event_id,EventTicketType.name.ilike('%table%')).order_by(EventTicketType.id).with_for_update().all()
     old_ids=[t.id for t in old]
     # Never relabel sold/held table products, since those QR passes encode different admission terms.
     if old_ids:

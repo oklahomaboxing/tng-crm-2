@@ -100,7 +100,7 @@ def create_batch(event_id: int, body: BatchCreate, db: Session = Depends(get_db)
     if not db.get(BoxingEvent, event_id):
         raise HTTPException(404, 'Event not found')
     # Serialize allocation against the ticket type. Recheck request key under this lock.
-    kind = db.query(EventTicketType).filter_by(id=body.ticket_type_id, event_id=event_id, active=True).first()
+    kind = db.query(EventTicketType).filter_by(id=body.ticket_type_id, event_id=event_id, active=True).with_for_update().first()
     seller = db.query(EventSeller).filter_by(id=body.seller_id, event_id=event_id, active=True).first()
     if not kind or not seller:
         raise HTTPException(400, 'Select an active ticket type and seller for this event')

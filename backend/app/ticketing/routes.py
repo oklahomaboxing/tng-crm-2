@@ -100,6 +100,13 @@ def create_public_ticket_order(
     subtotal_cents = 0
     valid_ticket_count = 0
 
+    # Serialize catalog retirement against in-flight order creation. Lock in a common order.
+    try:
+        selected_ids = {int(item['ticket_type_id']) for item in body.items}
+    except (KeyError,TypeError,ValueError):
+        raise HTTPException(400,'Invalid ticket selection')
+    db.query(EventTicketType).filter(EventTicketType.event_id==event_id,EventTicketType.id.in_(selected_ids)).order_by(EventTicketType.id).with_for_update().all()
+
     for item in body.items:
         try:
             ticket_type_id = int(item["ticket_type_id"])
