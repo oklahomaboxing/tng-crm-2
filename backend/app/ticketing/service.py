@@ -1,4 +1,5 @@
 from datetime import datetime
+from fastapi import HTTPException
 from decimal import Decimal
 from sqlalchemy import func
 from sqlalchemy.orm import Session
@@ -17,7 +18,15 @@ def cents_from_commission(ticket_type: EventTicketType, price_cents: int) -> int
 def seller_commission_cents(db: Session, ticket_type: EventTicketType, price_cents: int, seller_id: int | None) -> int:
     """Booked fighter terms override the event default; snapshot the result at purchase."""
     from app.matchmaker.models import BoxingContract, BoxingFightOffer
+    from .models import CentralTableStock
+    central=db.query(CentralTableStock).filter_by(ticket_type_id=ticket_type.id).first()
+    if central:
+        if seller_id and seller_id!=central.seller_id:
+            raise HTTPException(400,'Table passes are sold directly by TNG, not assigned to fighter sellers')
+        return 0
     seller = db.get(EventSeller, seller_id) if seller_id else None
+    if seller and seller.seller_type == 'fighter' and 'table' in ticket_type.name.lower():
+        raise HTTPException(400,'Tables are sold directly by TNG, not through fighter sellers')
     rate = None
     if seller and seller.seller_type == "fighter":
         contracts = db.query(BoxingContract).filter(
@@ -127,12 +136,12 @@ def scan_ticket(db: Session, event_id: int, raw_token: str, scanned_by_user_id: 
                     item.status='complimentary_used'
                     db.add(SecurityLog(user_id=scanned_by_user_id,action='PAPER_COMPLIMENTARY_ADMITTED',endpoint=f'/api/ticketing/scan/paper/{item.id}',description=f'Complimentary ticket; event {event_id}; batch {item.batch_id}; no sale or commission.',success=True))
                     db.commit()
-                    return {'ok':True,'result':'admitted','ticket_number':item.ticket_number,'status':'complimentary_used','complimentary':True,'payment_recorded':False}
+                    return {'ok':True,'result':'admitted','ticket_number':item.ticket_number,'status':'complimentary_used','complimentary':True,'payment_recorded':False,**paper_admission_details(db,item.batch_id)}
                 if item.status=='released':
                     item.status='offline_used'
                     db.add(SecurityLog(user_id=scanned_by_user_id,action='PAPER_OFFLINE_ADMITTED',endpoint=f'/api/ticketing/scan/paper/{item.id}',description=f'Paper ticket {item.ticket_number}; event {event_id}; batch {item.batch_id}; owner-authorized admission, cash sale not yet recorded.',success=True))
                     db.commit()
-                    return {'ok':True,'result':'admitted','ticket_number':item.ticket_number,'status':'offline_used','payment_recorded':False}
+                    return {'ok':True,'result':'admitted','ticket_number':item.ticket_number,'status':'offline_used','payment_recorded':False,**paper_admission_details(db,item.batch_id)}
                 if item.status in {'offline_used','complimentary_used'}:
                     db.rollback()
                     return {'ok':False,'result':'already_used','ticket_number':item.ticket_number}
@@ -171,6 +180,7 @@ def scan_ticket(db: Session, event_id: int, raw_token: str, scanned_by_user_id: 
         "status": ticket.status,
         "ticket_type_id": ticket.ticket_type_id,
         "ticket_type_name": db.get(EventTicketType, ticket.ticket_type_id).name,
+        "admission_count": table_admissions(db,ticket.ticket_type_id),
         "scanned_at": ticket.scanned_at.isoformat() if ticket.scanned_at else None,
     }
 
@@ -201,3 +211,15 @@ def seller_totals(db: Session, event_id: int):
     from .sales_access import sales_access
     sellers = {row.id: row for row in db.query(EventSeller).filter_by(event_id=event_id)}
     return [{**dict(r._mapping), **sales_access(db, event_id, sellers[r.seller_id])} for r in rows]
+
+
+def table_admissions(db,ticket_type_id):
+    from .models import CentralTableStock
+    row=db.query(CentralTableStock).filter_by(ticket_type_id=ticket_type_id).first()
+    return row.seats_per_table if row else 1
+
+
+def paper_admission_details(db,batch_id):
+    from .models import PaperTicketBatch
+    batch=db.get(PaperTicketBatch,batch_id)
+    return {'admission_count':table_admissions(db,batch.ticket_type_id), 'ticket_type_name':db.get(EventTicketType,batch.ticket_type_id).name}

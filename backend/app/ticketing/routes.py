@@ -544,6 +544,9 @@ def public_event_tickets(
         EventTicketType.active == True,
     ).all()
 
+    if seller_record and seller_record.seller_type == 'fighter':
+        ticket_types = [t for t in ticket_types if 'table' not in t.name.lower()]
+
     return {
         "event": {
             "id": event.id,

@@ -269,7 +269,7 @@ export default function TicketDoorScanner({ eventId, mode = "checkin" }) {
           </div>
 
           {result.payment_recorded===false && <p>Owner-authorized offline ticket admitted. Cash sale still needs reconciliation.</p>}
-          {result.ticket_type_name && <strong>{result.ticket_type_name}</strong>}
+          {result.ticket_type_name && <strong>{result.ticket_type_name}</strong>}{result.ok && result.result === 'admitted' && result.admission_count > 1 && <p><strong>Admit {result.admission_count} guests together.</strong> This is one whole-table pass; it cannot be scanned again.</p>}
           {result.ticket_number && (
             <strong>
               {

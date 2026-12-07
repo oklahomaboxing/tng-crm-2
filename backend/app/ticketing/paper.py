@@ -130,7 +130,10 @@ def create_batch(event_id: int, body: BatchCreate, db: Session = Depends(get_db)
                 qr_token_hash=hash_token(raw), qr_token_encrypted=encrypt_token(raw)))
         db.add(SecurityLog(user_id=user.id, action='PAPER_TICKET_BATCH_CREATED',
             description=f'Event {event_id}; batch {batch.id}; seller {seller.id}; quantity {body.quantity}', success=True))
-        db.commit()
+        if db.info.get('defer_paper_batch_commit'):
+            db.flush()
+        else:
+            db.commit()
     except (ValueError, RuntimeError, IntegrityError):
         db.rollback()
         raise HTTPException(409, 'Allocation could not be created. Refresh batches before retrying with the same request key.')

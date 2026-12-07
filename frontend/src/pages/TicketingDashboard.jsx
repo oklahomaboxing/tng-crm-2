@@ -1,3 +1,4 @@
+import FighterPackagePanel from "../components/tickets/FighterPackagePanel.jsx";
 import PartnershipCampaignPanel from '../components/tickets/PartnershipCampaignPanel.jsx';
 import {publicTicketUrl} from '../services/ticketLinks';
 import MediaPassPanel from '../components/tickets/MediaPassPanel.jsx';
@@ -504,6 +505,7 @@ const [ticketTypes, setTicketTypes] = useState([]);
     >
       <div style={{ marginBottom: 24 }}>
         <h1 style={{ marginBottom: 6 }}>Event Ticket Sales</h1>
+        {eventId && <FighterPackagePanel key={`packages-${eventId}`} eventId={eventId} sellers={summary?.sellers || []} ticketTypes={ticketTypes} onChanged={() => Promise.all([loadSummary(eventId),loadTicketTypes(eventId)])}/>}
 
         <div style={{ color: "#666" }}>
           Live sales, fighter commissions, ticket scanning and post-event
@@ -1123,7 +1125,7 @@ const [ticketTypes, setTicketTypes] = useState([]);
 
           <TicketRecoveryPanel key={eventId} eventId={eventId} onChanged={() => loadSummary(eventId)} />
 
-          <PaperTicketPanel key={`paper-${eventId}`} eventId={eventId} event={selectedEvent} sellers={summary?.sellers || []} ticketTypes={ticketTypes} onChanged={() => loadSummary(eventId)} />
+          <PaperTicketPanel key={`paper-${eventId}`} eventId={eventId} event={selectedEvent} sellers={summary?.sellers || []} ticketTypes={ticketTypes} onChanged={() => Promise.all([loadSummary(eventId),loadTicketTypes(eventId)])} />
 
           <EventTicketSales eventId={eventId} />
 

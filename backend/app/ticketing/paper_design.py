@@ -108,5 +108,5 @@ def render_tickets(event,seller,kind,price,items,layout='fight-night',schedule='
         if index%per_page==0:
             text(pdf,'TNG BOXING / '+('DESIGN PREVIEW - NOT VALID FOR ENTRY' if sample else f'PAPER TICKETS / BATCH {batch_id}'),24,779,564,7,'TNG-Bold',black)
             text(pdf,'US LETTER / ACTUAL SIZE 100% / CUT ON DASHED LINES / REPRINTS REUSE THE SAME QR',24,12,564,6,color=black)
-        landscape(pdf,item,event,seller,kind,price,schedule,24,591-(index%4)*189,564,177,sample)
+        landscape(pdf,item,event,seller,item.get('kind',kind),item.get('price_cents',price),schedule,24,591-(index%4)*189,564,177,sample)
     pdf.save();return output.getvalue()

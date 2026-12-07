@@ -180,3 +180,24 @@ class TicketCheckoutRequest(Base):
     __tablename__ = "ticket_checkout_requests"
     order_id = Column(Integer, ForeignKey("ticket_orders.id", ondelete="CASCADE"), primary_key=True)
     status = Column(String(16), nullable=False)
+
+class FighterPaperPackage(Base):
+    __tablename__ = 'fighter_paper_packages'
+    __table_args__ = (UniqueConstraint('event_id','seller_id',name='uq_fighter_paper_package_seller'),)
+    id = Column(Integer, primary_key=True)
+    event_id = Column(Integer, ForeignKey('boxing_events.id'), nullable=False, index=True)
+    seller_id = Column(Integer, ForeignKey('event_sellers.id'), nullable=False)
+    target_net_cents = Column(Integer, nullable=False)
+    batch_ids_json = Column(Text, nullable=False)
+    request_key = Column(String(36), unique=True, nullable=False)
+    plan_json = Column(Text, nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+
+class CentralTableStock(Base):
+    __tablename__ = 'central_table_stock'
+    event_id = Column(Integer, ForeignKey('boxing_events.id'), primary_key=True)
+    ticket_type_id = Column(Integer, ForeignKey('event_ticket_types.id'), unique=True, nullable=False)
+    seller_id = Column(Integer, ForeignKey('event_sellers.id'), nullable=False)
+    batch_id = Column(Integer, ForeignKey('paper_ticket_batches.id'), nullable=False)
+    table_count = Column(Integer, nullable=False, default=11)
+    seats_per_table = Column(Integer, nullable=False, default=8)
