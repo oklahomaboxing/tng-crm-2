@@ -243,7 +243,7 @@ export default function TicketDoorScanner({ eventId, mode = "checkin" }) {
 
       {review && !error && <div style={styles.reject}>
         <h3>Confirm cash payment received</h3><strong>{review.ticket_number}</strong>
-        <p>{review.ticket_type_name} · {review.seller_name}</p>{review.status==='released' && <p>Admission already enabled for offline sales. Cash sale is not recorded yet.</p>}{review.status==='offline_used' && <p>Already admitted. Reconcile cash only; this ticket cannot admit anyone again.</p>}<p>Face value: <strong>${(review.price_cents/100).toFixed(2)}</strong></p>
+        <p>{review.ticket_type_name} · {review.seller_name}</p>{review.table_number && <p>Table {review.table_number} · Seat {review.seat_number}</p>}{review.status==='released' && <p>Admission already enabled for offline sales. Cash sale is not recorded yet.</p>}{review.status==='offline_used' && <p>Already admitted. Reconcile cash only; this ticket cannot admit anyone again.</p>}<p>Face value: <strong>${(review.price_cents/100).toFixed(2)}</strong></p>
         <p>Only confirm after collecting payment. This records a cash sale and fighter commission; it does not charge a card or admit anyone.</p>
         <button style={styles.button} disabled={working} onClick={activateTicket}>{working?'Recording…':'Cash received — activate ticket'}</button>
         <button style={{...styles.darkButton,marginLeft:10}} disabled={working} onClick={reset}>Cancel</button>
@@ -269,7 +269,7 @@ export default function TicketDoorScanner({ eventId, mode = "checkin" }) {
           </div>
 
           {result.payment_recorded===false && <p>Owner-authorized offline ticket admitted. Cash sale still needs reconciliation.</p>}
-          {result.ticket_type_name && <strong>{result.ticket_type_name}</strong>}{result.ok && result.result === 'admitted' && result.admission_count > 1 && <p><strong>Admit {result.admission_count} guests together.</strong> This is one whole-table pass; it cannot be scanned again.</p>}
+          {result.ticket_type_name && <strong>{result.ticket_type_name}</strong>}{result.table_number && <p>Table {result.table_number} · Seat {result.seat_number}</p>}{result.ok && result.result === 'admitted' && result.admission_count > 1 && <p><strong>Admit {result.admission_count} guests together.</strong> This is one whole-table pass; it cannot be scanned again.</p>}
           {result.ticket_number && (
             <strong>
               {

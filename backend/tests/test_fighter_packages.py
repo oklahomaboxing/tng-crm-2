@@ -41,18 +41,28 @@ class FighterPackageTests(unittest.TestCase):
   self.prepare();p=self.preview().json();self.kind.price_cents=5000;self.db.commit();self.assertEqual(self.create(p).status_code,409)
   self.kind.price_cents=4500;self.reserved.inventory=1;self.db.commit();r=self.create();self.assertEqual(r.status_code,409,r.text)
   self.assertEqual(self.db.query(PaperTicketBatch).count(),0);self.assertEqual(self.db.query(PaperTicket).count(),0);self.assertEqual(self.db.query(FighterPaperPackage).count(),0)
- def test_central_tables_replace_six_seat_product_and_paid_group_pass_admits_eight_once(self):
+ def test_separate_tables_have_eight_125_seats_with_independent_admission(self):
+  from app.ticketing.models import EventTableStock,TableSeatAssignment
   self.prepare();old=EventTicketType(event_id=self.event.id,name='Table of 6',price_cents=100000,inventory=20,active=True);self.db.add(old);self.db.commit()
   path=f'/api/ticketing/events/{self.event.id}/table-stock';body={'request_key':str(uuid4())}
   r=self.client.post(path,headers=self.headers(),json=body);self.assertEqual(r.status_code,200,r.text);d=r.json()
-  self.assertEqual((d['table_count'],d['seats_per_table'],d['total_seats']),(11,8,88));self.assertEqual(d['batch']['price_cents'],100000);self.assertEqual(d['batch']['allocation_commission_estimate_cents'],0)
-  self.assertEqual(self.client.post(path,headers=self.headers(),json=body).json()['batch']['id'],d['batch']['id']);self.db.refresh(old);self.assertFalse(old.active)
-  row=self.db.query(CentralTableStock).one();paper=self.db.query(PaperTicket).filter_by(batch_id=row.batch_id).first();raw=decrypt_token(paper.qr_token_encrypted)
+  self.assertEqual((d['table_count'],d['seats_per_table'],d['total_seats']),(11,8,88));self.assertEqual(len(d['tables']),11)
+  self.assertEqual(self.db.query(TableSeatAssignment).count(),88)
+  self.assertEqual(self.client.post(path,headers=self.headers(),json=body).json()['tables'][0]['batch']['id'],d['tables'][0]['batch']['id']);self.db.refresh(old);self.assertFalse(old.active)
+  row=self.db.query(EventTableStock).filter_by(table_number=1).one();assignment=self.db.query(TableSeatAssignment).filter_by(table_stock_id=row.id,seat_number=1).one();paper=self.db.get(PaperTicket,assignment.paper_ticket_id);raw=decrypt_token(paper.qr_token_encrypted)
+  self.assertEqual(d['tables'][0]['batch']['price_cents'],12500);self.assertEqual(d['tables'][0]['batch']['allocation_commission_estimate_cents'],0)
   self.assertFalse(scan_ticket(self.db,self.event.id,raw,self.users['admin'].id)['ok'])
-  result=record_sales(row.batch_id,PaperSale(ticket_ids=[paper.id],confirm_total_cents=100000),self.db,self.users['admin'])
-  admitted=scan_ticket(self.db,self.event.id,raw,self.users['admin'].id);self.assertTrue(admitted['ok']);self.assertEqual(admitted['admission_count'],8)
+  record_sales(row.batch_id,PaperSale(ticket_ids=[paper.id],confirm_total_cents=12500),self.db,self.users['admin'])
+  admitted=scan_ticket(self.db,self.event.id,raw,self.users['admin'].id);self.assertTrue(admitted['ok']);self.assertEqual(admitted['admission_count'],1);self.assertEqual((admitted['table_number'],admitted['seat_number']),(1,1))
   self.assertFalse(scan_ticket(self.db,self.event.id,raw,self.users['admin'].id)['ok'])
-  with self.assertRaises(Exception):seller_commission_cents(self.db,self.db.get(EventTicketType,row.ticket_type_id),100000,self.seller.id)
+  second=self.db.query(TableSeatAssignment).filter_by(table_stock_id=row.id,seat_number=2).one();p2=self.db.get(PaperTicket,second.paper_ticket_id)
+  record_sales(row.batch_id,PaperSale(ticket_ids=[p2.id],confirm_total_cents=12500),self.db,self.users['admin'])
+  next_guest=scan_ticket(self.db,self.event.id,decrypt_token(p2.qr_token_encrypted),self.users['admin'].id);self.assertTrue(next_guest['ok']);self.assertEqual(next_guest['seat_number'],2)
+  pdf=self.client.get(f'/api/ticketing/events/{self.event.id}/table-stock/print.pdf',headers=self.headers());self.assertEqual(pdf.status_code,200,pdf.text[:100]);self.assertTrue(pdf.content.startswith(b'%PDF-'))
+  direct=self.client.post(f'/api/ticketing/public/events/{self.event.id}/orders',json={'buyer_name':'Seat Buyer','buyer_email':'seat@example.com','items':[{'ticket_type_id':row.ticket_type_id,'quantity':1}]});self.assertEqual(direct.status_code,400,direct.text)
+  extra=self.client.post(f'/api/ticketing/events/{self.event.id}/paper-batches',headers=self.headers(),json={'seller_id':row.seller_id,'ticket_type_id':row.ticket_type_id,'quantity':1,'request_key':str(uuid4())});self.assertEqual(extra.status_code,409,extra.text)
+  details=self.client.get(f'/api/ticketing/paper-batches/{row.batch_id}',headers=self.headers()).json();self.assertEqual(details['tickets'][0]['seat_number'],1)
+  with self.assertRaises(Exception):seller_commission_cents(self.db,self.db.get(EventTicketType,row.ticket_type_id),12500,self.seller.id)
  def test_tables_never_replace_existing_table_stock_and_access_is_staff_only(self):
   self.prepare();kind=EventTicketType(event_id=self.event.id,name='Table Seat',price_cents=12500,active=True);self.db.add(kind);self.db.commit()
   from app.ticketing.models import EventSeller
@@ -96,3 +106,13 @@ class FighterPackageTests(unittest.TestCase):
   with ThreadPoolExecutor(max_workers=2) as pool:
    a=pool.submit(setup);b=pool.submit(checkout);outcome=(a.result(),b.result())
   self.assertIn(outcome,[(200,400),(409,200)])
+ def test_legacy_group_pass_is_not_changed_into_one_seat(self):
+  from app.ticketing.models import EventSeller,EventTableStock
+  self.prepare();kind=EventTicketType(event_id=self.event.id,name='Table of 8 — group pass',price_cents=100000,inventory=11,commission_type='none',commission_value=0,active=True)
+  seller=EventSeller(event_id=self.event.id,seller_type='staff',seller_ref_id=0,display_name='Central',public_code='legacy-group',active=True);self.db.add_all([kind,seller]);self.db.commit()
+  b=self.client.post(f'/api/ticketing/events/{self.event.id}/paper-batches',headers=self.headers(),json={'seller_id':seller.id,'ticket_type_id':kind.id,'quantity':11,'request_key':str(uuid4())});self.assertEqual(b.status_code,200,b.text)
+  row=CentralTableStock(event_id=self.event.id,ticket_type_id=kind.id,seller_id=seller.id,batch_id=b.json()['id'],table_count=11,seats_per_table=8);self.db.add(row);self.db.commit()
+  ticket=self.db.query(PaperTicket).filter_by(batch_id=row.batch_id).first()
+  record_sales(row.batch_id,PaperSale(ticket_ids=[ticket.id],confirm_total_cents=100000),self.db,self.users['admin'])
+  r=self.client.post(f'/api/ticketing/events/{self.event.id}/table-stock',headers=self.headers(),json={'request_key':str(uuid4())});self.assertEqual(r.status_code,409,r.text);self.assertEqual(self.db.query(EventTableStock).count(),0)
+  result=scan_ticket(self.db,self.event.id,decrypt_token(ticket.qr_token_encrypted),self.users['admin'].id);self.assertTrue(result['ok']);self.assertEqual(result['admission_count'],8)

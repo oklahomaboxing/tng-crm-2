@@ -106,6 +106,10 @@ def create_public_ticket_order(
     except (KeyError,TypeError,ValueError):
         raise HTTPException(400,'Invalid ticket selection')
     db.query(EventTicketType).filter(EventTicketType.event_id==event_id,EventTicketType.id.in_(selected_ids)).order_by(EventTicketType.id).with_for_update().all()
+    from .models import EventTableStock
+    if db.query(EventTableStock).filter(EventTableStock.event_id==event_id,EventTableStock.ticket_type_id.in_(selected_ids)).first():
+        raise HTTPException(400,'Numbered table-seat stock is sold directly by TNG. Contact TNG for an assigned seat ticket.')
+
 
     for item in body.items:
         try:
@@ -550,6 +554,10 @@ def public_event_tickets(
         EventTicketType.event_id == event_id,
         EventTicketType.active == True,
     ).all()
+
+    from .models import EventTableStock
+    paper_only={row.ticket_type_id for row in db.query(EventTableStock).filter_by(event_id=event_id).all()}
+    ticket_types=[t for t in ticket_types if t.id not in paper_only]
 
     if seller_record and seller_record.seller_type == 'fighter':
         ticket_types = [t for t in ticket_types if 'table' not in t.name.lower()]

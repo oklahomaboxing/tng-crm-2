@@ -18,8 +18,8 @@ def cents_from_commission(ticket_type: EventTicketType, price_cents: int) -> int
 def seller_commission_cents(db: Session, ticket_type: EventTicketType, price_cents: int, seller_id: int | None) -> int:
     """Booked fighter terms override the event default; snapshot the result at purchase."""
     from app.matchmaker.models import BoxingContract, BoxingFightOffer
-    from .models import CentralTableStock
-    central=db.query(CentralTableStock).filter_by(ticket_type_id=ticket_type.id).first()
+    from .models import CentralTableStock,EventTableStock
+    central=db.query(EventTableStock).filter_by(ticket_type_id=ticket_type.id).first() or db.query(CentralTableStock).filter_by(ticket_type_id=ticket_type.id).first()
     if central:
         if seller_id and seller_id!=central.seller_id:
             raise HTTPException(400,'Table passes are sold directly by TNG, not assigned to fighter sellers')
@@ -136,12 +136,12 @@ def scan_ticket(db: Session, event_id: int, raw_token: str, scanned_by_user_id: 
                     item.status='complimentary_used'
                     db.add(SecurityLog(user_id=scanned_by_user_id,action='PAPER_COMPLIMENTARY_ADMITTED',endpoint=f'/api/ticketing/scan/paper/{item.id}',description=f'Complimentary ticket; event {event_id}; batch {item.batch_id}; no sale or commission.',success=True))
                     db.commit()
-                    return {'ok':True,'result':'admitted','ticket_number':item.ticket_number,'status':'complimentary_used','complimentary':True,'payment_recorded':False,**paper_admission_details(db,item.batch_id)}
+                    return {'ok':True,'result':'admitted','ticket_number':item.ticket_number,'status':'complimentary_used','complimentary':True,'payment_recorded':False,**paper_admission_details(db,item.batch_id,item.id)}
                 if item.status=='released':
                     item.status='offline_used'
                     db.add(SecurityLog(user_id=scanned_by_user_id,action='PAPER_OFFLINE_ADMITTED',endpoint=f'/api/ticketing/scan/paper/{item.id}',description=f'Paper ticket {item.ticket_number}; event {event_id}; batch {item.batch_id}; owner-authorized admission, cash sale not yet recorded.',success=True))
                     db.commit()
-                    return {'ok':True,'result':'admitted','ticket_number':item.ticket_number,'status':'offline_used','payment_recorded':False,**paper_admission_details(db,item.batch_id)}
+                    return {'ok':True,'result':'admitted','ticket_number':item.ticket_number,'status':'offline_used','payment_recorded':False,**paper_admission_details(db,item.batch_id,item.id)}
                 if item.status in {'offline_used','complimentary_used'}:
                     db.rollback()
                     return {'ok':False,'result':'already_used','ticket_number':item.ticket_number}
@@ -181,6 +181,7 @@ def scan_ticket(db: Session, event_id: int, raw_token: str, scanned_by_user_id: 
         "ticket_type_id": ticket.ticket_type_id,
         "ticket_type_name": db.get(EventTicketType, ticket.ticket_type_id).name,
         "admission_count": table_admissions(db,ticket.ticket_type_id),
+        **seat_details(db,ticket.qr_token_hash),
         "scanned_at": ticket.scanned_at.isoformat() if ticket.scanned_at else None,
     }
 
@@ -214,12 +215,20 @@ def seller_totals(db: Session, event_id: int):
 
 
 def table_admissions(db,ticket_type_id):
-    from .models import CentralTableStock
+    from .models import CentralTableStock,EventTableStock
+    if db.query(EventTableStock).filter_by(ticket_type_id=ticket_type_id).first():return 1
     row=db.query(CentralTableStock).filter_by(ticket_type_id=ticket_type_id).first()
     return row.seats_per_table if row else 1
 
 
-def paper_admission_details(db,batch_id):
-    from .models import PaperTicketBatch
+def seat_details(db,token_hash):
+    from .models import PaperTicket,TableSeatAssignment,EventTableStock
+    result=db.query(TableSeatAssignment,EventTableStock).join(PaperTicket,PaperTicket.id==TableSeatAssignment.paper_ticket_id).join(EventTableStock,EventTableStock.id==TableSeatAssignment.table_stock_id).filter(PaperTicket.qr_token_hash==token_hash).first()
+    return {'table_number':result[1].table_number,'seat_number':result[0].seat_number} if result else {}
+
+
+def paper_admission_details(db,batch_id,ticket_id=None):
+    from .models import PaperTicketBatch,PaperTicket
     batch=db.get(PaperTicketBatch,batch_id)
-    return {'admission_count':table_admissions(db,batch.ticket_type_id), 'ticket_type_name':db.get(EventTicketType,batch.ticket_type_id).name}
+    ticket=db.get(PaperTicket,ticket_id) if ticket_id else None
+    return {'admission_count':table_admissions(db,batch.ticket_type_id), 'ticket_type_name':db.get(EventTicketType,batch.ticket_type_id).name,**(seat_details(db,ticket.qr_token_hash) if ticket else {})}

@@ -47,6 +47,7 @@ def release_batch(batch_id:int,body:OfflineRelease,db:Session=Depends(get_db),us
 
 @router.post('/paper-tickets/resolve')
 def resolve_paper_qr(body:PaperQrLookup,db:Session=Depends(get_db),user=Depends(staff_user)):
+    from .service import seat_details
     if not verify_token(body.token):raise HTTPException(400,'Invalid ticket QR code')
     ticket=db.query(PaperTicket).filter_by(qr_token_hash=hash_token(body.token)).first()
     if not ticket:raise HTTPException(404,'No paper ticket found. Digital purchases are activated automatically after verified payment.')
@@ -58,7 +59,7 @@ def resolve_paper_qr(body:PaperQrLookup,db:Session=Depends(get_db),user=Depends(
     seller=db.get(EventSeller,batch.seller_id);kind=db.get(EventTicketType,batch.ticket_type_id)
     return {'ticket_id':ticket.id,'batch_id':batch.id,'ticket_number':ticket.ticket_number,
         'price_cents':batch.price_cents,'seller_name':seller.display_name if seller else '',
-        'ticket_type_name':kind.name if kind else 'Ticket','status':ticket.status}
+        'ticket_type_name':kind.name if kind else 'Ticket','status':ticket.status,**seat_details(db,ticket.qr_token_hash)}
 
 
 def batch_or_404(db, batch_id):
@@ -104,6 +105,9 @@ def create_batch(event_id: int, body: BatchCreate, db: Session = Depends(get_db)
     seller = db.query(EventSeller).filter_by(id=body.seller_id, event_id=event_id, active=True).first()
     if not kind or not seller:
         raise HTTPException(400, 'Select an active ticket type and seller for this event')
+    from .models import EventTableStock
+    if db.query(EventTableStock).filter_by(ticket_type_id=kind.id).first():
+        raise HTTPException(409,'Manage the existing numbered table seats; extra unassigned batches are not allowed')
     db.query(EventTicketType).filter_by(id=kind.id).update({EventTicketType.active: EventTicketType.active}, synchronize_session=False)
     existing = db.query(PaperTicketBatch).filter_by(request_key=str(body.request_key)).first()
     if existing:
@@ -142,9 +146,10 @@ def create_batch(event_id: int, body: BatchCreate, db: Session = Depends(get_db)
 
 @router.get('/paper-batches/{batch_id}')
 def get_batch(batch_id: int, db: Session = Depends(get_db), user=Depends(staff_user)):
+    from .service import seat_details
     batch = batch_or_404(db, batch_id)
     return {**batch_summary(db, batch), 'tickets': [{'id': t.id, 'ticket_number': t.ticket_number,
-        'status': t.status, 'order_id': t.order_id} for t in db.query(PaperTicket).filter_by(batch_id=batch_id).order_by(PaperTicket.id).all()]}
+        'status': t.status, 'order_id': t.order_id, **seat_details(db,t.qr_token_hash)} for t in db.query(PaperTicket).filter_by(batch_id=batch_id).order_by(PaperTicket.id).all()]}
 
 
 def selection(db, batch_id, ids):
@@ -239,7 +244,12 @@ def print_batch(batch_id: int, layout: Literal['fight-night'] = 'fight-night', d
     tickets = db.query(PaperTicket).filter(PaperTicket.batch_id == batch_id, PaperTicket.status != 'returned').order_by(PaperTicket.id).all()
     if not tickets:
         raise HTTPException(409, 'All tickets in this batch have been returned')
-    items=[{'number':t.ticket_number,'raw':decrypt_token(t.qr_token_encrypted),'status':t.status} for t in tickets]
+    from .models import TableSeatAssignment,EventTableStock
+    items=[]
+    for t in tickets:
+        seat=db.get(TableSeatAssignment,t.id)
+        label=f'TABLE {db.get(EventTableStock,seat.table_stock_id).table_number} / SEAT {seat.seat_number} — ADMIT ONE' if seat else kind.name
+        items.append({'number':t.ticket_number,'raw':decrypt_token(t.qr_token_encrypted),'status':t.status,'kind':label})
     content=render_tickets(event,seller.display_name,kind.name,batch.price_cents,items,layout,
         schedule=event_schedule(db,event.id),batch_id=batch.id)
     return Response(content,media_type='application/pdf',headers={

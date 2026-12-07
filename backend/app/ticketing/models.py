@@ -201,3 +201,20 @@ class CentralTableStock(Base):
     batch_id = Column(Integer, ForeignKey('paper_ticket_batches.id'), nullable=False)
     table_count = Column(Integer, nullable=False, default=11)
     seats_per_table = Column(Integer, nullable=False, default=8)
+
+class EventTableStock(Base):
+    __tablename__ = 'event_table_stock'
+    __table_args__ = (UniqueConstraint('event_id','table_number',name='uq_event_table_number'),)
+    id = Column(Integer, primary_key=True)
+    event_id = Column(Integer, ForeignKey('boxing_events.id'), nullable=False, index=True)
+    table_number = Column(Integer, nullable=False)
+    ticket_type_id = Column(Integer, ForeignKey('event_ticket_types.id'), unique=True, nullable=False)
+    seller_id = Column(Integer, ForeignKey('event_sellers.id'), nullable=False)
+    batch_id = Column(Integer, ForeignKey('paper_ticket_batches.id'), nullable=False)
+
+class TableSeatAssignment(Base):
+    __tablename__ = 'table_seat_assignments'
+    __table_args__ = (UniqueConstraint('table_stock_id','seat_number',name='uq_table_seat_number'),)
+    paper_ticket_id = Column(Integer, ForeignKey('paper_tickets.id'), primary_key=True)
+    table_stock_id = Column(Integer, ForeignKey('event_table_stock.id'), nullable=False)
+    seat_number = Column(Integer, nullable=False)

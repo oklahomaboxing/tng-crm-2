@@ -99,26 +99,30 @@ class TableStockCreate(BaseModel):
     request_key:UUID
     table_count:int=Field(default=11,ge=11,le=11)
     seats_per_table:int=Field(default=8,ge=8,le=8)
-    price_cents:int=Field(default=100000,ge=100000,le=100000)
+    price_cents:int=Field(default=12500,ge=12500,le=12500)
 
 @router.get('/events/{event_id}/table-stock')
 def table_stock(event_id:int,db:Session=Depends(get_db),user=Depends(staff_user)):
-    from .models import CentralTableStock
+    from .models import CentralTableStock,EventTableStock
+    rows=db.query(EventTableStock).filter_by(event_id=event_id).order_by(EventTableStock.table_number).all()
+    if rows:return seat_stock_summary(db,rows)
     row=db.get(CentralTableStock,event_id)
     return table_summary(db,row) if row else None
 
 def table_summary(db,row):
-    return {'table_count':row.table_count,'seats_per_table':row.seats_per_table,'total_seats':row.table_count*row.seats_per_table,'batch':batch_summary(db,db.get(PaperTicketBatch,row.batch_id)),'admission_policy':'One QR pass admits one complete table of 8 together. Do not split, copy or sell this pass as individual seat tickets.'}
+    return {'mode':'legacy_group','table_count':row.table_count,'seats_per_table':row.seats_per_table,'total_seats':row.table_count*row.seats_per_table,'batch':batch_summary(db,db.get(PaperTicketBatch,row.batch_id)),'admission_policy':'One QR pass admits one complete table of 8 together. Do not split, copy or sell this pass as individual seat tickets.'}
 
 @router.post('/events/{event_id}/table-stock')
 def create_table_stock(event_id:int,body:TableStockCreate,db:Session=Depends(get_db),user=Depends(staff_user)):
     from app.matchmaker.models import BoxingEvent
-    from .models import CentralTableStock,IssuedTicket,PaperTicket,TicketOrder
+    from .models import EventTableStock,TableSeatAssignment,IssuedTicket,PaperTicket,TicketOrder
     from .service import generate_public_code
     event=db.query(BoxingEvent).filter_by(id=event_id).with_for_update(key_share=True).first()
     if not event:raise HTTPException(404,'Event not found')
-    existing=db.get(CentralTableStock,event_id)
-    if existing:return table_summary(db,existing)
+    existing=db.query(EventTableStock).filter_by(event_id=event_id).order_by(EventTableStock.table_number).all()
+    if existing:
+        if len(existing)!=11:raise HTTPException(409,'Partial table setup needs staff review')
+        return seat_stock_summary(db,existing)
     old=db.query(EventTicketType).filter(EventTicketType.event_id==event_id,EventTicketType.name.ilike('%table%')).order_by(EventTicketType.id).with_for_update().all()
     old_ids=[t.id for t in old]
     # Never relabel sold/held table products, since those QR passes encode different admission terms.
@@ -130,15 +134,21 @@ def create_table_stock(event_id:int,body:TableStockCreate,db:Session=Depends(get
         if issued or held or pending:raise HTTPException(409,'Existing table sales, checkouts or printed stock need review before replacing them with 11 eight-seat tables. Nothing was changed.')
     try:
         for kind in old:kind.active=False
-        kind=EventTicketType(event_id=event_id,name='Table of 8 — group pass',price_cents=body.price_cents,inventory=11,commission_type='none',commission_value=0,active=True)
         seller=db.query(EventSeller).filter_by(event_id=event_id,seller_type='staff',seller_ref_id=0).first()
         if seller and not seller.active:raise HTTPException(409,'TNG central seller is disabled. Review seller settings first.')
         if not seller:
             seller=EventSeller(event_id=event_id,seller_type='staff',seller_ref_id=0,display_name='TNG — Central table sales',public_code=generate_public_code(event_id,'staff'),active=True);db.add(seller)
-        db.add(kind);db.flush();db.info['defer_paper_batch_commit']=True
-        batch=create_batch(event_id,BatchCreate(seller_id=seller.id,ticket_type_id=kind.id,quantity=11,request_key=body.request_key),db,user)
-        row=CentralTableStock(event_id=event_id,ticket_type_id=kind.id,seller_id=seller.id,batch_id=batch['id'],table_count=11,seats_per_table=8)
-        db.add(row);db.commit();return table_summary(db,row)
+        db.flush();db.info['defer_paper_batch_commit']=True
+        rows=[]
+        for number in range(1,12):
+            kind=EventTicketType(event_id=event_id,name=f'Table {number} — Seat',price_cents=12500,inventory=8,commission_type='none',commission_value=0,active=True)
+            db.add(kind);db.flush()
+            batch=create_batch(event_id,BatchCreate(seller_id=seller.id,ticket_type_id=kind.id,quantity=8,request_key=uuid5(body.request_key,str(number))),db,user)
+            row=EventTableStock(event_id=event_id,table_number=number,ticket_type_id=kind.id,seller_id=seller.id,batch_id=batch['id'])
+            db.add(row);db.flush();rows.append(row)
+            tickets=db.query(PaperTicket).filter_by(batch_id=batch['id']).order_by(PaperTicket.id).all()
+            for seat,ticket in enumerate(tickets,1):db.add(TableSeatAssignment(paper_ticket_id=ticket.id,table_stock_id=row.id,seat_number=seat))
+        db.commit();return seat_stock_summary(db,rows)
     except Exception:db.rollback();raise
     finally:db.info.pop('defer_paper_batch_commit',None)
 
@@ -161,3 +171,32 @@ def print_package(package_id:int,db:Session=Depends(get_db),user=Depends(staff_u
     event=db.get(BoxingEvent,package.event_id);seller=db.get(EventSeller,package.seller_id)
     content=render_tickets(event,seller.display_name,'',0,items,schedule=event_schedule(db,event.id),batch_id=f'PACKAGE {package.id}')
     return Response(content,media_type='application/pdf',headers={'Content-Disposition':f'attachment; filename="TNG-fighter-package-{package.id}.pdf"','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'})
+
+
+def seat_stock_summary(db,rows):
+    from .models import TableSeatAssignment,PaperTicket
+    tables=[]
+    for row in rows:
+        batch=batch_summary(db,db.get(PaperTicketBatch,row.batch_id))
+        seats=db.query(TableSeatAssignment,PaperTicket).join(PaperTicket,PaperTicket.id==TableSeatAssignment.paper_ticket_id).filter(TableSeatAssignment.table_stock_id==row.id).order_by(TableSeatAssignment.seat_number).all()
+        tables.append({'table_number':row.table_number,'batch':batch,'seats':[{'seat_number':s.seat_number,'ticket_id':t.id,'ticket_number':t.ticket_number,'status':t.status} for s,t in seats]})
+    return {'mode':'individual_seats','table_count':len(rows),'seats_per_table':8,'total_seats':len(rows)*8,'seat_price_cents':12500,'tables':tables,'admission_policy':'Each numbered seat has its own single-admission QR. Guests can arrive separately.'}
+
+@router.get('/events/{event_id}/table-stock/print.pdf')
+def print_table_seats(event_id:int,db:Session=Depends(get_db),user=Depends(staff_user)):
+    from fastapi.responses import Response
+    from app.matchmaker.models import BoxingEvent
+    from .models import EventTableStock,TableSeatAssignment,PaperTicket
+    from .security import decrypt_token
+    from .paper import event_schedule
+    from .paper_design import render_tickets
+    rows=db.query(EventTableStock).filter_by(event_id=event_id).order_by(EventTableStock.table_number).all()
+    if not rows:raise HTTPException(404,'Individual table-seat stock has not been allocated')
+    items=[]
+    for row in rows:
+        seats=db.query(TableSeatAssignment,PaperTicket).join(PaperTicket,PaperTicket.id==TableSeatAssignment.paper_ticket_id).filter(TableSeatAssignment.table_stock_id==row.id,PaperTicket.status!='returned').order_by(TableSeatAssignment.seat_number).all()
+        batch=db.get(PaperTicketBatch,row.batch_id)
+        for seat,t in seats:items.append({'number':t.ticket_number,'raw':decrypt_token(t.qr_token_encrypted),'status':t.status,'kind':f'TABLE {row.table_number} / SEAT {seat.seat_number} — ADMIT ONE','price_cents':batch.price_cents})
+    if not items:raise HTTPException(409,'No printable table seats remain')
+    content=render_tickets(db.get(BoxingEvent,event_id),'TNG — Central table sales','',0,items,schedule=event_schedule(db,event_id),batch_id='TABLE SEATS')
+    return Response(content,media_type='application/pdf',headers={'Content-Disposition':f'attachment; filename="TNG-event-{event_id}-table-seats.pdf"','Cache-Control':'private, no-store'})
