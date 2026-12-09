@@ -1542,3 +1542,10 @@ def add_manual_scan(
 
 
 
+
+@router.get('/me/fight-reminders')
+def member_fight_reminders(response:Response,db:Session=Depends(get_db),user:User=Depends(current_user)):
+    member_account_for_user(db,user)
+    from .fight_reminders import upcoming_fight_reminders
+    response.headers['Cache-Control']='private, no-store'
+    return upcoming_fight_reminders(db)
