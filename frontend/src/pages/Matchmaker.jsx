@@ -290,17 +290,6 @@ function MatchmakerContent() {
   }
 
 
-  async function loadAllFighterInviteStatuses() {
-    if (!fighters.length) return;
-
-    await Promise.all(
-      fighters.map((fighter) =>
-        loadFighterInviteStatus(fighter.id)
-      )
-    );
-  }
-
-
   async function inviteFighterLogin(fighter) {
     if (!fighter?.id) return;
 
@@ -333,6 +322,7 @@ function MatchmakerContent() {
 
       const body = await response.json();
 
+      if (response.status === 409) await loadFighterInviteStatus(fighter.id);
       if (!response.ok) {
         throw new Error(
           body.detail ||
@@ -384,13 +374,6 @@ function MatchmakerContent() {
       }));
     }
   }
-
-
-  useEffect(() => {
-    if (!fighters.length) return;
-
-    loadAllFighterInviteStatuses();
-  }, [fighters]);
 
 
   async function loadSignedFighters() {
@@ -811,6 +794,11 @@ function MatchmakerContent() {
       if (!fr.ok) throw new Error(fd.detail || "Could not load fighters");
       if (!er.ok) throw new Error(ed.detail || "Could not load events");
 
+      setFighterInviteStatus(Object.fromEntries(
+        (Array.isArray(fd) ? fd : []).map(f => [f.id, {
+          activated: f.activated, invite_pending: f.invite_pending,
+        }])
+      ));
       setFighters(Array.isArray(fd) ? fd : []);
       setEvents(Array.isArray(ed) ? ed : []);
     } catch (e) {
@@ -2835,7 +2823,7 @@ function MatchmakerContent() {
                               disabled={
                                 fighterInviteLoading[f.id] ||
                                 (
-                                  !fighterInviteStatus[f.id]?.activated &&
+                                  fighterInviteStatus[f.id]?.activated === false &&
                                   !(f.email || "").trim()
                                 )
                               }
@@ -2843,8 +2831,10 @@ function MatchmakerContent() {
                                 e.stopPropagation();
 
                                 if (
-                                  fighterInviteStatus[f.id]?.activated
+                                  typeof fighterInviteStatus[f.id]?.activated !== "boolean"
                                 ) {
+                                  loadFighterInviteStatus(f.id);
+                                } else if (fighterInviteStatus[f.id].activated) {
                                   previewFighterPortal(f);
                                 } else {
                                   inviteFighterLogin(f);
@@ -2853,10 +2843,12 @@ function MatchmakerContent() {
                             >
                               {fighterInviteLoading[f.id]
                                 ? "Sending..."
-                                : !(f.email || "").trim()
-                                  ? "Email Required"
-                                  : fighterInviteStatus[f.id]?.activated
+                                : typeof fighterInviteStatus[f.id]?.activated !== "boolean"
+                                  ? "Check login status"
+                                  : fighterInviteStatus[f.id].activated
                                     ? "Login as Fighter"
+                                    : !(f.email || "").trim()
+                                      ? "Email Required"
                                     : fighterInviteStatus[f.id]?.invite_pending
                                       ? "Resend Invite"
                                       : "Activate Login"}

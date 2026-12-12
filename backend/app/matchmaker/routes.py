@@ -2524,8 +2524,14 @@ def build_matchmaker_router(current_user_dependency):
     @router.get("/fighters")
     def list_fighters(db: Session = Depends(get_db), user=Depends(current_user_dependency)):
         require_staff(user)
+        from ..fighter_portal.models import FighterAccount, FighterInvite
+        linked = {fid for fid, in db.query(FighterAccount.fighter_id)}
+        pending = {fid for fid, in db.query(FighterInvite.fighter_id).filter(
+            FighterInvite.used_at.is_(None), FighterInvite.expires_at > datetime.utcnow()
+        )}
         return [
-            fighter_dict(f)
+            {**fighter_dict(f), "activated": f.id in linked,
+             "invite_pending": f.id not in linked and f.id in pending}
             for f in (
                 db.query(BoxingFighter)
                 .filter(
@@ -9777,10 +9783,23 @@ Do not add fake ticket information.
         from app.ticketing.sales_links import public_sales_url
         from app.fighter_portal.models import FighterAccount
         rows = db.query(EventSeller).filter_by(event_id=event_id, seller_type='fighter').all()
-        accounts = {row.fighter_id for row in db.query(FighterAccount).filter(FighterAccount.fighter_id.in_([s.seller_ref_id for s in rows])).all()}
-        return [{'fighter_id': row.seller_ref_id, 'active': row.active,
-            'portal_ready': row.seller_ref_id in accounts,
-            'ticket_url': public_sales_url(event_id, row.public_code)} for row in rows]
+        sellers = {row.seller_ref_id: row for row in rows}
+        # Fighters can have a portal login before they have a ticket link.
+        fighter_ids = set(sellers)
+        for red, blue in db.query(BoxingBout.red_fighter_id, BoxingBout.blue_fighter_id).filter_by(event_id=event_id):
+            fighter_ids.update((red, blue))
+        accounts = {fid for fid, in db.query(FighterAccount.fighter_id).filter(
+            FighterAccount.fighter_id.in_(fighter_ids)
+        )}
+        result = []
+        for fid in sorted(fighter_ids):
+            seller = sellers.get(fid)
+            result.append({
+                "fighter_id": fid, "active": seller.active if seller else False,
+                "portal_ready": fid in accounts,
+                "ticket_url": public_sales_url(event_id, seller.public_code) if seller else None,
+            })
+        return result
 
     @router.post("/offers")
     def create_fight_offer(
