@@ -1,3 +1,4 @@
+import MembershipAudit from "./MembershipAudit.jsx";
 import { simpleMemberNumber } from "../utils/memberNumber";
 import React, { useEffect, useMemo, useState } from "react";
 import {
@@ -231,6 +232,7 @@ export default function Members({ role, initialMemberId, onOpenMember, onCloseMe
         <Stack direction="row" spacing={1} flexWrap="wrap" alignItems="center">
           {role === "admin" && <>
             <Button variant="contained" color="error" onClick={() => setAddOpen(true)}>Add Member</Button>
+            <MembershipAudit members={members} disabled={loading || !!error} onOpen={openMember} />
             <Button variant="outlined" component="a" href="#/renewal-reminders">Renewal reminders</Button>
             <Button variant="outlined" onClick={prepareAccountAccess} disabled={syncing}>Connect Customer Accounts</Button>
             <Button variant="outlined" component="a" href="#/duplicate-review" disabled={syncing}>Merge Duplicates</Button>

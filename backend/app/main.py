@@ -1706,6 +1706,9 @@ def list_sales(db: Session = Depends(get_db), user: User = Depends(current_user)
 
         results.append({
             "id": sale.id,
+            **({"member_id": sale.member_id, "refunded": sale.refunded,
+                "refund_amount": sale.refund_amount, "transaction_status": sale.transaction_status}
+               if user.role == "admin" else {}),
             "member": f"{member.first_name} {member.last_name}" if member else "",
             "rep": rep.user.name if rep and rep.user else "",
             "membership": product.name if product else "",
