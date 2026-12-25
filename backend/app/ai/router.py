@@ -226,3 +226,7 @@ def update_live_ai_session(
     )
 
     return LIVE_AI_SESSION
+
+# Keep the legacy trainer and display routes independent of the reporting pilot.
+from app.tng_ai.router import router as reporting_router
+router.include_router(reporting_router)
