@@ -7,7 +7,7 @@ import MessageNotifications from'../components/MessageNotifications';
 import WorkspaceSearch from'../components/workspace/WorkspaceSearch';
 import{workspaceGroup}from'../navigation/workspaces';
 function initials(name){return(name||'TNG').split(' ').filter(Boolean).slice(0,2).map(p=>p[0]?.toUpperCase()).join('');}
-export default function TopBar({page,mode,onModeChange,onModules,moduleCenterOpen,role,userName,onMenu,onRefresh,onLogout,onNavigate}){
+export default function TopBar({page,onOpenAI,mode,onModeChange,onModules,moduleCenterOpen,role,userName,onMenu,onRefresh,onLogout,onNavigate}){
  const[anchor,setAnchor]=useState(null);
  const title=page==='TNG BOXING EVENTS'?'Events & fight cards':page==='Promoter'?'Pro matchmaking':page;
  return <AppBar className="tng-topbar" position="sticky" elevation={0} color="transparent" sx={{top:0,zIndex:t=>t.zIndex.drawer-1,bgcolor:'background.paper',color:'text.primary',borderBottom:'1px solid',borderColor:'divider'}}>
@@ -15,6 +15,9 @@ export default function TopBar({page,mode,onModeChange,onModules,moduleCenterOpe
    <IconButton onClick={onMenu} sx={{display:{xs:'inline-flex',lg:'none'}}} aria-label="Open navigation"><MenuRoundedIcon/></IconButton>
    <Box sx={{flex:1,minWidth:0}}><Typography variant="overline" color="text.secondary" noWrap sx={{display:'block',lineHeight:1.6,letterSpacing:1}}>{workspaceGroup(page)?.label||'TNGOS'}</Typography><Typography noWrap sx={{fontSize:{xs:16,sm:20},fontWeight:750,lineHeight:1.4}}>{title}</Typography></Box>
    <Stack direction="row" sx={{alignItems:'center',gap:{xs:0,sm:.5}}}>
+    {role==='admin' && <Button variant="contained" aria-haspopup="dialog" onClick={onOpenAI}
+      sx={{minWidth:0,px:{xs:1,sm:2},whiteSpace:'nowrap',fontWeight:800,fontSize:{xs:12,sm:14},
+           bgcolor:'#be1429',color:'#fff','&:hover':{bgcolor:'#9c1021'}}}>TNG AI</Button>}
     <WorkspaceSearch disabled={moduleCenterOpen} role={role} onNavigate={onNavigate}/>
     {['admin','staff'].includes(role)&&<MessageNotifications compact onNavigate={onNavigate}/>}
     <Tooltip title="All workspaces"><IconButton onClick={onModules} aria-label="Open module center"><AppsRoundedIcon/></IconButton></Tooltip>

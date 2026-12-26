@@ -5,7 +5,7 @@ import {readDisplayMode,saveDisplayMode} from '../services/displayMode';
 import CommandCenter from '../components/workspace/CommandCenter';
 import {CommissionReportAlerts} from '../components/tickets/CommissionReports.jsx';
 import React, { Suspense, useEffect, useMemo, useState } from "react";
-import { Alert, Box, Drawer, createTheme } from "@mui/material";
+import { Alert, Box, Button, Dialog, DialogTitle, DialogContent, Drawer, createTheme } from "@mui/material";
 import Sidebar from "../components/Sidebar.jsx";
 import TopBar from "./TopBar.jsx";
 import WorkspaceBoundary, { WorkspaceLoading } from "../components/workspace/WorkspaceBoundary";
@@ -96,6 +96,7 @@ export default function AppShell({
         }}
       >
         <TopBar
+          onOpenAI={() => setBriefingOpen(true)}
           mode={mode}
           onModeChange={changeMode}
           onModules={() => setModulesOpen(true)}
@@ -126,7 +127,24 @@ export default function AppShell({
         >
           {offline&&<Alert severity="warning" sx={{mb:2}}>This browser is offline. Reconnect before saving or checking in. TNGOS cannot confirm changes while offline.</Alert>}
           {role==='admin'&&<CommissionReportAlerts/>}
-          {role==='admin'&&['Dashboard','System Overview'].includes(page)&&mode==='command'&&<Box component="details" onToggle={e=>setBriefingOpen(e.currentTarget.open)} sx={{mb:2}}><Box component="summary" sx={{cursor:'pointer',fontWeight:700,p:1}}>Command briefing</Box>{briefingOpen&&<CommandCenter onNavigate={setPage}/>}</Box>}
+          {role==='admin' && <>
+            {['Dashboard','System Overview'].includes(page) && mode==='command' &&
+              <Button sx={{mb:2}} onClick={() => setBriefingOpen(true)}>Command briefing</Button>}
+            <Dialog open={briefingOpen} onClose={() => setBriefingOpen(false)}
+              fullWidth maxWidth="md" aria-labelledby="tng-ai-title"
+              sx={{'& .MuiDialog-paper':{m:{xs:1,sm:4},width:{xs:'calc(100% - 16px)',sm:'calc(100% - 64px)'}}}}>
+              <DialogTitle id="tng-ai-title" sx={{display:'flex',justifyContent:'space-between',alignItems:'center'}}>
+                TNG AI
+                <Button onClick={() => setBriefingOpen(false)}>Close</Button>
+              </DialogTitle>
+              <DialogContent sx={{px:{xs:1,sm:3}}}>
+                {briefingOpen && <CommandCenter onNavigate={(...args) => {
+                  setBriefingOpen(false);
+                  setPage(...args);
+                }}/>}
+              </DialogContent>
+            </Dialog>
+          </>}
           {!preferences.focus&&<WorkspaceGuide key={`guide-${page}`} role={role} page={page} onNavigate={setPage} pinned={preferences.pinned.includes(page)} onPin={pin} onModules={()=>setModulesOpen(true)}/>}
           <Box key={page} className={`tng-module-surface ${mode==='command'?'tng-command-page':''}`}><WorkspaceBoundary workspace={page}><Suspense fallback={<WorkspaceLoading/>}>{children}</Suspense></WorkspaceBoundary></Box>
         </Box>
