@@ -287,7 +287,7 @@ export default function EventContractsPage({
                   </Stack>
 
                   <Box sx={{ my: 2 }}>
-                    <SlotQuote key={[bout.id, bout.red_fighter_id, bout.blue_fighter_id].join("-")} bout={bout} setData={setData} />
+                    <SlotQuote key={[bout.id, bout.red_fighter_id, bout.blue_fighter_id].join("-")} bout={bout} setData={setData} setContractTravelValue={setContractTravelValue} />
                     <Typography fontWeight={800} sx={{ mb: 1 }}>Fighter deductions and additional terms</Typography>
                     <Stack spacing={1.5}>
                       {["red", "blue"].map(corner => (
@@ -837,6 +837,10 @@ export default function EventContractsPage({
                                   fullWidth
                                   size="small"
                                   type="number"
+                                  helperText={!Number(contractTravelValue(bout.id, "red", "per_diem_days", 0)) &&
+                                    Number(contractTravelValue(bout.id, "red", "per_diem_total", 0)) > 0
+                                    ? "Slot total $" + Number(contractTravelValue(bout.id, "red", "per_diem_total")).toFixed(2)
+                                    : ""}
                                   label="Per Diem / Day"
                                   value={contractTravelValue(
                                     bout.id,
@@ -1454,6 +1458,10 @@ export default function EventContractsPage({
                                   fullWidth
                                   size="small"
                                   type="number"
+                                  helperText={!Number(contractTravelValue(bout.id, "blue", "per_diem_days", 0)) &&
+                                    Number(contractTravelValue(bout.id, "blue", "per_diem_total", 0)) > 0
+                                    ? "Slot total $" + Number(contractTravelValue(bout.id, "blue", "per_diem_total")).toFixed(2)
+                                    : ""}
                                   label="Per Diem / Day"
                                   value={contractTravelValue(
                                     bout.id,

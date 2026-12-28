@@ -1,5 +1,5 @@
-from .slot_quote import QuoteInput, SlotQuote, quote_pdf, save_quote, workspace_quote
-from .ticket_terms import compose_terms, editor_fields, read_terms
+from .slot_quote import QuoteInput, SlotQuote, apply_new_contract_quote, quote_pdf, save_quote, workspace_quote
+from .ticket_terms import SLOT_LINE, compose_terms, editor_fields, read_terms
 from app.mail.delivery import send_email, email_configured
 import resend
 from datetime import datetime
@@ -1017,6 +1017,10 @@ def build_official_contract_pdf(
         )
     )
 
+    daily_breakdown = ""
+    if value(contract, "per_diem_days", 0):
+        daily_breakdown = (f"${money(value(contract, 'per_diem_daily'))} per day x "
+                           f"{safe(value(contract, 'per_diem_days'))} days = ")
     travel_rows = [
         [
             Paragraph(
@@ -1042,8 +1046,7 @@ def build_official_contract_pdf(
                     "<b>Hotel Nights:</b> "
                     f"{safe(value(contract, 'hotel_nights', 0))}<br/>"
                     "<b>Per Diem:</b> "
-                    f"${money(value(contract, 'per_diem_daily'))} per day x "
-                    f"{safe(value(contract, 'per_diem_days', 0))} days = "
+                    f"{daily_breakdown}"
                     f"<b>${money(value(contract, 'per_diem_total'))}</b>"
                 ),
                 small_style,
@@ -3607,6 +3610,7 @@ Rules:
                         or 0,
                     "travel_expense":
                         contract.travel_expense or 0,
+                    "per_diem_total": contract.per_diem_total or 0,
                     **editor_fields(contract),
                     **{key: getattr(contract, key, None) for key in (
                         "travel_type", "travel_paid_by", "hotel_provided", "hotel_name",
@@ -4848,6 +4852,14 @@ Do not add fake ticket information.
         }
 
 
+    def update_contract_per_diem(contract):
+        if (not contract.per_diem_daily and not contract.per_diem_days
+                and contract.per_diem_total and SLOT_LINE.search(contract.additional_terms or "")):
+            return  # Preserve an aggregate slot amount when no daily schedule was supplied.
+        contract.per_diem_total = round(
+            float(contract.per_diem_daily or 0) * int(contract.per_diem_days or 0), 2
+        )
+
     def apply_arrangement(db, contract, data, bout):
         previous = contract.additional_terms or ""
         try:
@@ -4957,6 +4969,7 @@ Do not add fake ticket information.
             .first()
         )
 
+        new_contract = contract is None
         if not contract:
             contract = BoxingContract(
                 event_id=event.id,
@@ -5112,16 +5125,15 @@ Do not add fake ticket information.
             float(data.get("per_diem_days") or 0)
         )
 
-        contract.per_diem_total = (
-            contract.per_diem_daily
-            * contract.per_diem_days
-        )
+        update_contract_per_diem(contract)
 
         from .deductions import recorded_total
         recorded = recorded_total(db, contract)
         contract.deductions = recorded if recorded is not None else float(data.get("deductions") or 0)
 
         apply_arrangement(db, contract, data, bout)
+        if new_contract:
+            apply_new_contract_quote(db, bout, corner, contract)
         contract.boxer_paid = (
             contract.gross_purse
             + contract.travel_expense
@@ -5338,10 +5350,7 @@ Do not add fake ticket information.
             or ""
         ).strip()
 
-        contract.per_diem_total = (
-            float(contract.per_diem_daily or 0)
-            * int(contract.per_diem_days or 0)
-        )
+        update_contract_per_diem(contract)
 
         apply_arrangement(db, contract, data, db.get(BoxingBout, contract.bout_id))
         contract.boxer_paid = (

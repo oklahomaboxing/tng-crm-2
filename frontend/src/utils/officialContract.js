@@ -267,10 +267,7 @@ Boxers will be paid after the final bout of the evening.
 
   <div style="margin-top:6px;">
     <b>Per Diem:</b>
-    $${money(contract.per_diem_daily)}
-    per day &times;
-    ${safe(contract.per_diem_days || 0)}
-    days =
+    ${Number(contract.per_diem_days) > 0 ? "$" + money(contract.per_diem_daily) + " per day &times; " + safe(contract.per_diem_days) + " days =" : ""}
     <b>$${money(contract.per_diem_total)}</b>
   </div>
 </div>

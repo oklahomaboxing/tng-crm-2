@@ -5,7 +5,10 @@ import { API, authHeaders } from "../../services/api";
 const fields = { purse: "Purse", hotel: "Hotel", travel: "Travel", per_diem: "Per diem", medicals: "Medicals", other: "Other" };
 const corners = ["red", "blue"];
 const usd = cents => (cents / 100).toLocaleString("en-US", { style: "currency", currency: "USD" });
-const cents = value => /^\d{1,7}([.]\d{1,2})?$/.test(value) ? Math.round(Number(value) * 100) : NaN;
+const cents = raw => {
+  const value = raw.trim().replace(/^[$]\s*/, "").replace(/^(\d{1,3}(?:,\d{3})+)(?=\.|$)/, x => x.replaceAll(",", ""));
+  return /^\d{1,7}([.]\d{1,2})?$/.test(value) ? Math.round(Number(value) * 100) : NaN;
+};
 
 function initial(bout) {
   const quote = bout.slot_quote;
@@ -15,7 +18,7 @@ function initial(bout) {
     const defaults = {
       purse: contract?.gross_purse ?? bout[c + "_purse"],
       travel: contract?.travel_expense,
-      per_diem: (contract?.per_diem_daily || 0) * (contract?.per_diem_days || 0)
+      per_diem: contract?.per_diem_total ?? (contract?.per_diem_daily || 0) * (contract?.per_diem_days || 0)
     };
     form[c] = {};
     for (const k of Object.keys(fields)) {
@@ -25,7 +28,7 @@ function initial(bout) {
   return form;
 }
 
-export default function SlotQuote({ bout, setData }) {
+export default function SlotQuote({ bout, setData, setContractTravelValue }) {
   const [draft, setDraft] = useState(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState(null);
@@ -35,7 +38,7 @@ export default function SlotQuote({ bout, setData }) {
   const totals = {};
   const payload = { manager: form.manager, enabled: form.enabled, version: draft?.version ?? version };
   for (const c of corners) {
-    payload[c] = { fighter_id: bout[c + "_fighter_id"] };
+    payload[c] = { fighter_id: Number(bout[c + "_fighter_id"] ?? bout[c]?.id ?? bout[c + "_contract"]?.fighter_id) };
     totals[c] = 0;
     for (const k of Object.keys(fields)) {
       payload[c][k] = cents(form[c][k]);
@@ -53,15 +56,46 @@ export default function SlotQuote({ bout, setData }) {
     setMessage(null);
     const path = API + "/api/boxing/bouts/" + bout.id + "/slot-quote";
     try {
+      for (const c of corners) {
+        if (!Number.isSafeInteger(payload[c].fighter_id) || payload[c].fighter_id <= 0)
+          throw new Error("Missing " + c + " fighter. Refresh and check the matchup.");
+      }
+      const notices = [];
       let saved = bout.slot_quote;
-      if (draft || !version) {
+      if (draft || !version || !download) {
         const result = await fetch(path, {
           method: "PUT", headers: authHeaders({ "Content-Type": "application/json" }),
           body: JSON.stringify(payload)
         });
-        saved = await result.json();
-        if (!result.ok) throw new Error(typeof saved.detail === "string" ? saved.detail : "Could not save. Check the amounts and refresh TNGOS.");
-        setData(old => ({ ...old, bouts: old.bouts.map(row => row.id === bout.id ? { ...row, slot_quote: saved } : row) }));
+        saved = await result.json().catch(() => ({}));
+        if (!result.ok) {
+          const details = Array.isArray(saved.detail)
+            ? saved.detail.map(e => [e.loc?.slice(1).join(" "), e.msg].filter(Boolean).join(" – ")).join(". ")
+            : saved.detail || saved.message || saved.error;
+          throw new Error(typeof details === "string" && details ? details : "Slot save failed (HTTP " + result.status + "). Your entries are still here.");
+        }
+        const { updates = {}, ...quote } = saved;
+        const patch = { slot_quote: quote };
+        for (const c of corners) {
+          const update = updates[c];
+          if (!update) continue;
+          const name = bout[c]?.legal_name || c;
+          if (update.skipped) {
+            notices.push(name + " unchanged (" + update.skipped + ").");
+            continue;
+          }
+          patch[c + "_purse"] = update.gross_purse;
+          if (update.pending) {
+            notices.push(name + " costs will apply when the contract is generated.");
+            continue;
+          }
+          patch[c + "_contract"] = { ...bout[c + "_contract"], ...update };
+          for (const key of ["hotel_provided", "travel_expense", "per_diem_daily", "per_diem_days", "per_diem_total"])
+            setContractTravelValue(bout.id, c, key, update[key]);
+          notices.push(name + " contract updated.");
+        }
+        if (quote.enabled && !saved.updates) notices.push("Contract sync unavailable. Save again after the server update.");
+        setData(old => ({ ...old, bouts: old.bouts.map(row => row.id === bout.id ? { ...row, ...patch } : row) }));
         setDraft(null);
       }
       if (download) {
@@ -73,7 +107,7 @@ export default function SlotQuote({ bout, setData }) {
         link.click();
         setTimeout(() => URL.revokeObjectURL(link.href), 60000);
       }
-      setMessage({ severity: "success", text: saved.enabled ? "Slot quote saved." : "Slot removed. Costs retained for reuse." });
+      setMessage({ severity: notices.some(n => n.includes("unchanged") || n.includes("unavailable")) ? "warning" : "success", text: saved.enabled ? ["Slot quote saved.", ...notices].join(" ") : "Slot removed. Costs retained for reuse." });
     } catch (error) {
       setMessage({ severity: "error", text: error.message });
     } finally { setBusy(false); }
@@ -100,7 +134,7 @@ export default function SlotQuote({ bout, setData }) {
       </Stack>
       {bout.slot_quote?.changed && <Alert severity="warning">New matchup. Review both corners and save a fresh quote.</Alert>}
       {form.enabled && expanded && <Stack spacing={1.5}>
-        <Typography variant="body2">Enter totals in USD for each corner. Review all amounts, including zeros. This estimate is saved separately from contracts and payouts.</Typography>
+        <Typography variant="body2">Saving updates both editable contracts. Purse, travel and per diem affect cash pay. A positive hotel cost marks lodging as provided. Hotel, medicals and other expenses appear under Additional Terms. Sent and signed contracts stay unchanged.</Typography>
         <TextField disabled={busy} label="Prepared for (manager)" size="small" value={form.manager} slotProps={{ htmlInput: { maxLength: 70 } }}
           onChange={e => edit({ manager: e.target.value })} />
         <Box sx={{ display: "grid", gridTemplateColumns: "minmax(62px,0.75fr) repeat(2,minmax(0,1fr))", gap: 1, alignItems: "center" }}>
@@ -123,7 +157,7 @@ export default function SlotQuote({ bout, setData }) {
         {valid ? <Typography fontWeight={800}>Promoter fee $300.00 · Total slot cost {usd(total)}</Typography>
           : <Alert severity="warning">Enter amounts from 0 to 9999999.99 with up to two decimals. Use 0 for no cost.</Alert>}
         <Stack direction="row" flexWrap="wrap" gap={1}>
-          <Button disabled={!draft || busy || !valid} onClick={() => save(false)}>Save slot</Button>
+          <Button disabled={busy || !valid} onClick={() => save(false)}>Save & update contracts</Button>
           <Button variant="contained" disabled={busy || !valid} onClick={() => save(true)}>{draft ? "Save & download manager PDF" : "Download manager PDF"}</Button>
         </Stack>
       </Stack>}

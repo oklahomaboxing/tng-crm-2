@@ -46,6 +46,8 @@ class SlotTests(unittest.TestCase):
         self.assertTrue(result.content.startswith(b"%PDF"))
         self.db.expire_all()
         self.assertEqual(self.c.gross_purse, 1000)
+        self.assertEqual(self.c.travel_expense, 200)
+        self.assertFalse(self.c.additional_terms)
         workspace = f"/api/boxing/events/{bout.event_id}/workspace"
         def saved():
             return self.client.get(workspace, headers=self.headers()).json()["bouts"][0]["slot_quote"]
@@ -63,3 +65,43 @@ class SlotTests(unittest.TestCase):
         self.db.commit()
         self.assertTrue(saved()["changed"])
         self.assertNotIn("manager", saved())
+
+    def test_sync_existing_and_future_contract(self):
+        self.contract("draft", base=25)
+        self.c.additional_terms = "Keep my terms."
+        self.db.commit()
+        bout = self.db.get(BoxingBout, self.c.bout_id)
+        base = f"/api/boxing/bouts/{bout.id}"
+        red = dict(fighter_id=bout.red_fighter_id, purse=150000, hotel=12500, travel=25000,
+                   per_diem=6000, medicals=8500, other=2500)
+        blue = dict(red, fighter_id=bout.blue_fighter_id, purse=80000, hotel=5555)
+        form = dict(enabled=True, version=0, red=red, blue=blue)
+
+        def save():
+            response = self.client.put(base+"/slot-quote", headers=self.headers(), json=form)
+            self.assertEqual(response.status_code, 200, response.text)
+            self.db.expire_all()
+            form["version"] = response.json()["version"]
+            return response.json()["updates"]
+
+        updates = save()
+        self.assertTrue(updates["blue"]["pending"])
+        self.assertEqual(self.c.hotel_provided, "Yes")
+        self.assertEqual(self.c.boxer_paid, 1785)
+        self.assertEqual((bout.red_purse, bout.blue_purse), (1500, 800))
+        self.assertIn("hotel $125.00", self.c.additional_terms)
+        red.update(hotel=18900, purse=130000)
+        save()
+        self.assertEqual(self.c.boxer_paid, 1585)
+        self.assertIn("Keep my terms.", self.c.additional_terms)
+        self.assertEqual(self.c.additional_terms.count("Slot expenses"), 1)
+        self.assertIn("hotel $189.00", self.c.additional_terms)
+        self.assertNotIn("$125.00", self.c.additional_terms)
+        for side, amount in (("red", "189.00"), ("blue", "55.55")):
+            response = self.client.post(base+"/contracts/"+side, headers=self.headers(),
+                                        json=dict(travel_expense=250, fighter_terms="Keep my terms."))
+            self.assertEqual(response.status_code, 200, response.text)
+            contract = response.json()
+            self.assertIn("hotel $" + amount, contract["additional_terms"])
+            self.assertEqual(contract["per_diem_total"], 60)
+            self.assertEqual(contract["additional_terms"].count("Slot expenses"), 1)

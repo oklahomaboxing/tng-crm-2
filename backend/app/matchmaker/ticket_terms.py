@@ -7,8 +7,20 @@ SUFFIX = " in face value. The Boxer keeps 100% of gross sales proceeds from thes
 REQUEST = "[FIGHTER CHANGE REQUEST]"
 
 
+SLOT_LINE = re.compile(
+    r"^Slot expenses \(separate from cash payout\): hotel \$[0-9,.]+, medicals \$[0-9,.]+, other \$[0-9,.]+\.$",
+    re.MULTILINE,
+)
+
+
+def with_slot_line(text, line):
+    body, marker, request = (text or "").partition(REQUEST)
+    return "\n".join(filter(None, (SLOT_LINE.sub("", body).strip(), line, marker + request)))
+
+
 def read_terms(text):
     body, _, _ = (text or "").partition(REQUEST)
+    body = SLOT_LINE.sub("", body)
     first, _, rest = body.strip().partition("\n")
     if first.startswith(PREFIX) and first.endswith(SUFFIX):
         return first[len(PREFIX):-len(SUFFIX)], rest.strip()
@@ -35,6 +47,9 @@ def compose_terms(previous, data):
             raise ValueError("Enter a positive total ticket face value with up to two decimal places.")
         parts.append(f"{PREFIX}{Decimal(raw):.2f}{SUFFIX}")
     parts.append(notes.strip())
+    expense = SLOT_LINE.search((previous or "").partition(REQUEST)[0])
+    if expense:
+        parts.append(expense.group())
     _, marker, request = (previous or "").partition(REQUEST)
     if marker:
         parts.append(marker + request)

@@ -11,7 +11,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm.exc import StaleDataError
 
 from app.database import Base
-from .models import BoxingBout
+from .models import BoxingBout, BoxingContract
+from .ticket_terms import read_terms, with_slot_line
 
 FEE = 30000
 LINES = {"purse": "Purse", "hotel": "Hotel", "travel": "Travel",
@@ -29,7 +30,7 @@ class SlotQuote(Base):
 
 class Corner(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
-    fighter_id: int
+    fighter_id: int = Field(strict=False, gt=0)
     purse: int = Field(ge=0, le=999999999)
     hotel: int = Field(ge=0, le=999999999)
     travel: int = Field(ge=0, le=999999999)
@@ -60,14 +61,75 @@ def workspace_quote(row, bout):
     return {**data, "version": row.version}
 
 
+def apply_costs(db, bout, corner, costs, contract):
+    from .deductions import locked, recorded_total
+
+    if contract is not None:
+        if (locked(db, contract) or contract.adobe_signed_at or contract.docusign_signed_at
+                or contract.adobe_sent_at or contract.docusign_sent_at
+                or (contract.status or "").lower() in {"pending_signature", "delivered", "void", "cancelled", "withdrawn"}):
+            return {"skipped": "sent, signed or inactive"}
+        if contract.opponent_id and contract.opponent_id != getattr(bout, "blue_fighter_id" if corner == "red" else "red_fighter_id"):
+            return {"skipped": "different opponent"}
+        if read_terms(contract.additional_terms)[0] and costs["purse"] != 100:
+            raise HTTPException(409, f"{corner.title()} has a $1 ticket agreement. Enter $1 or remove that arrangement first.")
+
+    purse = costs["purse"] / 100
+    setattr(bout, corner + "_purse", purse)
+    if contract is None:
+        return {"pending": True, "gross_purse": purse}
+
+    contract.gross_purse = purse
+    contract.travel_expense = costs["travel"] / 100
+    if costs["hotel"] > 0 and (contract.hotel_provided or "").strip().lower() in {"", "no", "n/a"}:
+        contract.hotel_provided = "Yes"
+    contract.per_diem_total = costs["per_diem"] / 100
+    days = contract.per_diem_days or 0
+    if days > 0 and costs["per_diem"] % days == 0:
+        contract.per_diem_daily = costs["per_diem"] / days / 100
+    else:
+        # A quoted total alone does not establish a number of days.
+        contract.per_diem_daily = contract.per_diem_days = 0
+
+    details = ", ".join(f"{k} ${costs[k]/100:,.2f}" for k in ("hotel", "medicals", "other"))
+    line = f"Slot expenses (separate from cash payout): {details}."
+    contract.additional_terms = with_slot_line(contract.additional_terms, line)
+    recorded = recorded_total(db, contract)
+    if recorded is not None:
+        contract.deductions = recorded
+    contract.boxer_paid = round((costs["purse"] + costs["travel"] + costs["per_diem"]) / 100
+                                - (contract.deductions or 0), 2)
+    return {key: getattr(contract, key) for key in (
+        "id", "gross_purse", "hotel_provided", "travel_expense", "per_diem_total", "per_diem_daily",
+        "per_diem_days", "boxer_paid", "additional_terms"
+    )}
+
+
+def apply_new_contract_quote(db, bout, corner, contract):
+    quote = workspace_quote(db.get(SlotQuote, bout.id), bout)
+    if quote and quote["enabled"]:
+        apply_costs(db, bout, corner, quote[corner], contract)
+
+
+def sync_corners(db, bout, data):
+    updates = {}
+    for corner in CORNERS:
+        contract = (db.query(BoxingContract)
+                    .filter_by(bout_id=bout.id, fighter_id=data[corner]["fighter_id"])
+                    .order_by(BoxingContract.id.desc()).with_for_update().first())
+        updates[corner] = apply_costs(db, bout, corner, data[corner], contract)
+    return updates
+
+
 def save_quote(db, bout_id, form):
-    bout = db.get(BoxingBout, bout_id)
+    bout = db.get(BoxingBout, bout_id, with_for_update=True)
     if not bout or not bout.event:
         raise HTTPException(404, "Event bout not found.")
     data = form.model_dump(exclude={"version"})
     row = db.get(SlotQuote, bout_id)
     if not matches(data, bout) or form.version != (row.version if row else 0):
         raise HTTPException(409, "The bout or quote changed. Refresh before saving.")
+    updates = sync_corners(db, bout, data) if form.enabled else {}
     if not row:
         row = SlotQuote(bout_id=bout_id)
         db.add(row)
@@ -80,7 +142,7 @@ def save_quote(db, bout_id, form):
     except (StaleDataError, IntegrityError) as exc:
         db.rollback()
         raise HTTPException(409, "Refresh to see the latest quote.") from exc
-    return {**data, "version": version}
+    return {**data, "version": version, "updates": updates}
 
 
 def quote_pdf(db, bout_id, version):
