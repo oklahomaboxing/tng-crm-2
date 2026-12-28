@@ -1,3 +1,4 @@
+import SlotQuote from "../components/contracts/SlotQuote.jsx";
 import ContractDeductions from "../components/contracts/ContractDeductions.jsx";
 import SignedContractLibrary from "../components/contracts/SignedContractLibrary.jsx";
 import React from "react";
@@ -286,6 +287,7 @@ export default function EventContractsPage({
                   </Stack>
 
                   <Box sx={{ my: 2 }}>
+                    <SlotQuote key={[bout.id, bout.red_fighter_id, bout.blue_fighter_id].join("-")} bout={bout} setData={setData} />
                     <Typography fontWeight={800} sx={{ mb: 1 }}>Fighter deductions and additional terms</Typography>
                     <Stack spacing={1.5}>
                       {["red", "blue"].map(corner => (

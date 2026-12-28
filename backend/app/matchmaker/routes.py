@@ -1,3 +1,4 @@
+from .slot_quote import QuoteInput, SlotQuote, quote_pdf, save_quote, workspace_quote
 from .ticket_terms import compose_terms, editor_fields, read_terms
 from app.mail.delivery import send_email, email_configured
 import resend
@@ -3337,6 +3338,20 @@ Rules:
             for e in rows
         ]
 
+    @router.put("/bouts/{bout_id}/slot-quote")
+    def put_slot_quote(bout_id: int, data: QuoteInput, db: Session = Depends(get_db),
+                       user=Depends(current_user_dependency)):
+        require_staff(user)
+        return save_quote(db, bout_id, data)
+
+    @router.get("/bouts/{bout_id}/slot-quote.pdf")
+    def get_slot_pdf(bout_id: int, version: int, db: Session = Depends(get_db),
+                     user=Depends(current_user_dependency)):
+        from fastapi import Response
+        require_staff(user)
+        return Response(quote_pdf(db, bout_id, version), media_type="application/pdf",
+                        headers={"Cache-Control": "private, no-store"})
+
     @router.get("/events/{event_id}/workspace")
     def get_event_workspace(
         event_id: int,
@@ -3455,6 +3470,9 @@ Rules:
             }
 
 
+        quotes = {q.bout_id: q for q in db.query(SlotQuote).filter(
+            SlotQuote.bout_id.in_([b.id for b in bouts])
+        ).all()}
         bout_rows = []
 
         for bout in bouts:
@@ -3599,6 +3617,9 @@ Rules:
                 }
 
             bout_rows.append({
+                "slot_quote": workspace_quote(quotes.get(bout.id), bout),
+                "red_fighter_id": bout.red_fighter_id,
+                "blue_fighter_id": bout.blue_fighter_id,
                 "id": bout.id,
                 "bout_order": bout.bout_order or 0,
                 "status": bout.status,
