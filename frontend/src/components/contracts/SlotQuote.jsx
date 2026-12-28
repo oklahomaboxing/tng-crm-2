@@ -154,7 +154,7 @@ export default function SlotQuote({ bout, setData, setContractTravelValue }) {
       </Stack>
       {bout.slot_quote?.changed && <Alert severity="warning">New matchup. Review both corners and save a fresh quote.</Alert>}
       {form.enabled && expanded && <Stack spacing={1.5}>
-        <Typography variant="body2">Saving updates both editable contracts. Purse, travel and per diem affect cash pay. A positive hotel cost marks lodging as provided. Hotel, medicals and other expenses appear under Additional Terms. Sent and signed contracts stay unchanged.</Typography>
+        <Typography variant="body2">Saving updates both editable contracts. Purse, travel and per diem affect cash pay. A positive hotel cost marks lodging as provided. Hotel prices, medical costs, other expenses and the promoter fee appear only on the manager quote. Sent and signed contracts stay unchanged.</Typography>
         <TextField disabled={busy} label="Manager name" size="small" value={form.manager} slotProps={{ htmlInput: { maxLength: 70 } }}
           onChange={e => edit({ manager: e.target.value })} />
         <TextField disabled={busy} label="Manager email" type="email" size="small"

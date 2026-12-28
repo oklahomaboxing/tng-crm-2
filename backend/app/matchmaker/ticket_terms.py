@@ -13,9 +13,11 @@ SLOT_LINE = re.compile(
 )
 
 
-def with_slot_line(text, line):
-    body, marker, request = (text or "").partition(REQUEST)
-    return "\n".join(filter(None, (SLOT_LINE.sub("", body).strip(), line, marker + request)))
+def contract_terms(text):
+    """Hide only the system-generated breakdown in legacy contract records."""
+    if not text or not SLOT_LINE.search(text):
+        return text
+    return SLOT_LINE.sub("", text).strip()
 
 
 def read_terms(text):
@@ -47,10 +49,7 @@ def compose_terms(previous, data):
             raise ValueError("Enter a positive total ticket face value with up to two decimal places.")
         parts.append(f"{PREFIX}{Decimal(raw):.2f}{SUFFIX}")
     parts.append(notes.strip())
-    expense = SLOT_LINE.search((previous or "").partition(REQUEST)[0])
-    if expense:
-        parts.append(expense.group())
     _, marker, request = (previous or "").partition(REQUEST)
     if marker:
         parts.append(marker + request)
-    return "\n".join(part for part in parts if part)
+    return contract_terms("\n".join(part for part in parts if part))

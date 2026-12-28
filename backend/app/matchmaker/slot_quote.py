@@ -17,7 +17,7 @@ from sqlalchemy.orm.exc import StaleDataError
 
 from app.database import Base
 from .models import BoxingBout, BoxingContract
-from .ticket_terms import read_terms, with_slot_line
+from .ticket_terms import contract_terms, read_terms
 
 FEE = 30000
 LINES = {"purse": "Purse", "hotel": "Hotel", "travel": "Travel",
@@ -114,9 +114,7 @@ def apply_costs(db, bout, corner, costs, contract):
         # A quoted total alone does not establish a number of days.
         contract.per_diem_daily = contract.per_diem_days = 0
 
-    details = ", ".join(f"{k} ${costs[k]/100:,.2f}" for k in ("hotel", "medicals", "other"))
-    line = f"Slot expenses (separate from cash payout): {details}."
-    contract.additional_terms = with_slot_line(contract.additional_terms, line)
+    contract.additional_terms = contract_terms(contract.additional_terms)
     recorded = recorded_total(db, contract)
     if recorded is not None:
         contract.deductions = recorded

@@ -1,3 +1,4 @@
+from app.matchmaker.ticket_terms import contract_terms
 from app.mail.delivery import send_email, email_configured
 from app.ticketing.sales_links import public_sales_url
 import json
@@ -183,7 +184,7 @@ def _contract_signature_snapshot(contract):
         "boxer_paid":
             contract.boxer_paid,
         "additional_terms":
-            contract.additional_terms,
+            contract_terms(contract.additional_terms),
         "cancellation_pay":
             contract.cancellation_pay,
     }
@@ -1394,7 +1395,7 @@ def my_contracts(
                 "boxer_paid":
                     row.boxer_paid,
                 "additional_terms":
-                    row.additional_terms,
+                    contract_terms(row.additional_terms),
                 "electronic_signature_available": row.id in signature_ids,
                 "signed_document":
                     row.id in documents,
@@ -2430,7 +2431,7 @@ def fighter_fight_offers(
                 contract.cancellation_pay or 0
             ),
             "additional_terms": (
-                contract.additional_terms or ""
+                contract_terms(contract.additional_terms) or ""
             ),
             "created_at": contract.created_at,
         })
@@ -2528,7 +2529,7 @@ def fighter_respond_to_offer(
             )
 
         existing_terms = str(
-            contract.additional_terms or ""
+            contract_terms(contract.additional_terms) or ""
         ).strip()
 
         request_block = (
@@ -2560,7 +2561,7 @@ def fighter_respond_to_offer(
         "contract_id": contract.id,
         "status": contract.status,
         "additional_terms":
-            contract.additional_terms,
+            contract_terms(contract.additional_terms),
         "message": response_message,
     }
 

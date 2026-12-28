@@ -89,22 +89,39 @@ class SlotTests(unittest.TestCase):
         self.assertEqual(self.c.hotel_provided, "Yes")
         self.assertEqual(self.c.boxer_paid, 1785)
         self.assertEqual((bout.red_purse, bout.blue_purse), (1500, 800))
-        self.assertIn("hotel $125.00", self.c.additional_terms)
+        self.assertEqual(self.c.additional_terms, "Keep my terms.")
         red.update(hotel=18900, purse=130000)
         save()
         self.assertEqual(self.c.boxer_paid, 1585)
-        self.assertIn("Keep my terms.", self.c.additional_terms)
-        self.assertEqual(self.c.additional_terms.count("Slot expenses"), 1)
-        self.assertIn("hotel $189.00", self.c.additional_terms)
-        self.assertNotIn("$125.00", self.c.additional_terms)
-        for side, amount in (("red", "189.00"), ("blue", "55.55")):
+        self.assertEqual(self.c.additional_terms, "Keep my terms.")
+        for side in ("red", "blue"):
             response = self.client.post(base+"/contracts/"+side, headers=self.headers(),
                                         json=dict(travel_expense=250, fighter_terms="Keep my terms."))
             self.assertEqual(response.status_code, 200, response.text)
             contract = response.json()
-            self.assertIn("hotel $" + amount, contract["additional_terms"])
+            self.assertEqual(contract["additional_terms"], "Keep my terms.")
             self.assertEqual(contract["per_diem_total"], 60)
-            self.assertEqual(contract["additional_terms"].count("Slot expenses"), 1)
+
+    def test_legacy_slot_line_is_hidden_before_resaving(self):
+        from app.matchmaker import routes
+        from app.matchmaker.ticket_terms import compose_terms
+        from app.fighter_portal.routes import _contract_signature_snapshot
+        self.contract("draft")
+        terms = compose_terms("", dict(ticket_allocation=True, ticket_face_value="500", fighter_terms="Meet at noon."))
+        self.c.additional_terms = terms + "\nSlot expenses (separate from cash payout): hotel $1,250.00, medicals $85.00, other $25.00."
+        self.db.commit()
+        self.assertEqual(compose_terms(self.c.additional_terms, {}), terms)
+        snapshot, _ = _contract_signature_snapshot(self.c)
+        self.assertNotIn("Slot expenses", snapshot)
+        self.assertIn("Meet at noon.", snapshot)
+        with patch.object(routes, "Paragraph", wraps=routes.Paragraph) as paragraphs:
+            pdf = self.client.get(f"/api/boxing/contracts/{self.c.id}/official-pdf", headers=self.headers())
+        self.assertEqual(pdf.status_code, 200)
+        printed = " ".join(str(call.args[0]) for call in paragraphs.call_args_list)
+        self.assertIn("Meet at noon.", printed)
+        self.assertIn("$500.00", printed)
+        self.assertNotIn("Slot expenses", printed)
+        self.assertNotIn("$1,250.00", printed)
 
     @patch("app.matchmaker.slot_quote.email_configured", return_value=True)
     @patch("app.matchmaker.slot_quote.send_email", return_value={"id": "test"})

@@ -1,5 +1,5 @@
 from .slot_quote import EmailQuote, email_quote, QuoteInput, SlotQuote, apply_new_contract_quote, quote_pdf, save_quote, workspace_quote
-from .ticket_terms import SLOT_LINE, compose_terms, editor_fields, read_terms
+from .ticket_terms import contract_terms, compose_terms, editor_fields, read_terms
 from app.mail.delivery import send_email, email_configured
 import resend
 from datetime import datetime
@@ -1074,7 +1074,7 @@ def build_official_contract_pdf(
     story.append(travel_table)
     story.append(Spacer(1, 3))
 
-    terms = text_value(contract, "additional_terms")
+    terms = contract_terms(text_value(contract, "additional_terms"))
     terms_style = ParagraphStyle(
         "ContractAdditionalTerms", parent=body_style,
         borderWidth=0.6, borderColor=colors.black, borderPadding=5,
@@ -4279,7 +4279,7 @@ Do not add fake ticket information.
                 "per_diem_total": row.per_diem_total,
                 "deductions": row.deductions,
                 "boxer_paid": row.boxer_paid,
-                "additional_terms": row.additional_terms,
+                "additional_terms": contract_terms(row.additional_terms),
                 "cancellation_pay": row.cancellation_pay,
                 "status": row.status,
             }
@@ -4858,9 +4858,9 @@ Do not add fake ticket information.
         }
 
 
-    def update_contract_per_diem(contract):
+    def update_contract_per_diem(db, contract):
         if (not contract.per_diem_daily and not contract.per_diem_days
-                and contract.per_diem_total and SLOT_LINE.search(contract.additional_terms or "")):
+                and contract.per_diem_total and db.get(SlotQuote, contract.bout_id)):
             return  # Preserve an aggregate slot amount when no daily schedule was supplied.
         contract.per_diem_total = round(
             float(contract.per_diem_daily or 0) * int(contract.per_diem_days or 0), 2
@@ -5131,7 +5131,7 @@ Do not add fake ticket information.
             float(data.get("per_diem_days") or 0)
         )
 
-        update_contract_per_diem(contract)
+        update_contract_per_diem(db, contract)
 
         from .deductions import recorded_total
         recorded = recorded_total(db, contract)
@@ -5219,7 +5219,7 @@ Do not add fake ticket information.
             "per_diem_total": contract.per_diem_total,
             "deductions": contract.deductions,
             "boxer_paid": contract.boxer_paid,
-            "additional_terms": contract.additional_terms,
+            "additional_terms": contract_terms(contract.additional_terms),
             "cancellation_pay": contract.cancellation_pay,
             "template_version":
                 contract.template_version or "",
@@ -5356,7 +5356,7 @@ Do not add fake ticket information.
             or ""
         ).strip()
 
-        update_contract_per_diem(contract)
+        update_contract_per_diem(db, contract)
 
         apply_arrangement(db, contract, data, db.get(BoxingBout, contract.bout_id))
         contract.boxer_paid = (
@@ -5371,7 +5371,7 @@ Do not add fake ticket information.
             "ok": True,
             "message": "Contract terms saved.",
             "contract": {
-                "additional_terms": contract.additional_terms,
+                "additional_terms": contract_terms(contract.additional_terms),
                 **editor_fields(contract),
                 "gross_purse": contract.gross_purse,
                 "boxer_paid": contract.boxer_paid,
