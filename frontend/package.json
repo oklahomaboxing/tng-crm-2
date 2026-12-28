@@ -16,6 +16,7 @@
     "html2canvas": "^1.4.1",
     "html5-qrcode": "^2.3.8",
     "lucide-react": "latest",
+    "pdf-lib": "^1.17.1",
     "qrcode.react": "^4.2.0",
     "react": "latest",
     "react-dom": "latest",

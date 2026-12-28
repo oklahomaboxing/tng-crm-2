@@ -7,15 +7,8 @@ export async function openContractFile(contractId, { signed = false, download = 
   if (!download && !popup) throw new Error('Please allow popups for TNGOS to view the contract.');
   if (popup) {popup.opener = null;popup.document?.write('<p style="font-family:Arial;padding:24px">Loading contract document…</p>');}
   try {
-    const response = await fetch(`${API.replace(/\/$/, '')}/api/boxing/contracts/${contractId}/${signed ? 'signed-file' : 'official-pdf'}`, {
-      headers: authHeaders(), cache: 'no-store'
-    });
-    if (!response.ok) {
-      const data = await response.json().catch(() => ({}));
-      throw new Error(typeof data.detail === 'string' ? data.detail : 'The contract PDF could not be loaded.');
-    }
-    if (!response.headers.get('content-type')?.includes('application/pdf')) throw new Error('The server did not return a contract PDF.');
-    const url = URL.createObjectURL(await response.blob());
+    const pdf = await fetchContractPdf(contractId, signed);
+    const url = URL.createObjectURL(pdf);
     if (download) {
       const link = document.createElement('a');
       link.href = url;
@@ -24,4 +17,17 @@ export async function openContractFile(contractId, { signed = false, download = 
     } else popup.location.href = url;
     setTimeout(() => URL.revokeObjectURL(url), 60000);
   } catch (error) { popup?.close(); throw error; }
+}
+
+
+export async function fetchContractPdf(contractId, signed = false) {
+    const response = await fetch(`${API.replace(/\/$/, '')}/api/boxing/contracts/${contractId}/${signed ? 'signed-file' : 'official-pdf'}`, {
+      headers: authHeaders(), cache: 'no-store'
+    });
+    if (!response.ok) {
+      const data = await response.json().catch(() => ({}));
+      throw new Error(typeof data.detail === 'string' ? data.detail : 'The contract PDF could not be loaded.');
+    }
+    if (!response.headers.get('content-type')?.includes('application/pdf')) throw new Error('The server did not return a contract PDF.');
+    return response.blob();
 }

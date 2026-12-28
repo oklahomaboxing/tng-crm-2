@@ -1,3 +1,4 @@
+import ContractPacketButton from "./ContractPacketButton";
 import EventBoutDesk from "./EventBoutDesk.jsx";
 import EventBudget from '../components/EventBudget';
 import {workspaceHash} from '../navigation/workspaces';
@@ -1382,6 +1383,9 @@ export default function EventWorkspace({
         </Box>
 
         {syncMessage && <Alert severity="info" onClose={()=>setSyncMessage('')}>{syncMessage}</Alert>}
+        {(tab === 18 || tab === 2) && (
+          <ContractPacketButton key={eventId} eventId={eventId} bouts={activeBouts} />
+        )}
         {tab === 18 && <EventBoutDesk eventId={eventId} bouts={activeBouts} fighters={fighters} onRefresh={load}
           onContracts={bout=>{setExpandedBouts(Object.fromEntries(activeBouts.map(b=>[b.id,b.id===bout.id])));setTab(2);setTimeout(()=>document.getElementById(`bout-contract-${bout.id}`)?.scrollIntoView({behavior:'smooth',block:'start'}),100);}}
           onFind={()=>setTab(10)} onTickets={()=>setTab(9)} onRemove={bout=>{setCancelBout(bout);setCancelBoutNotes('');setCancelBoutOpen(true);}}/>}
