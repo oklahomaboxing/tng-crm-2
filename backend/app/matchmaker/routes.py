@@ -1,3 +1,4 @@
+from .ticket_terms import compose_terms, editor_fields, read_terms
 from app.mail.delivery import send_email, email_configured
 import resend
 from datetime import datetime
@@ -1068,7 +1069,7 @@ def build_official_contract_pdf(
         Paragraph(
             (
                 "<b>Additional Terms:</b> "
-                f"{safe(value(contract, 'additional_terms'))}"
+                + safe(value(contract, "additional_terms")).replace("\n", "<br/>")
             ),
             body_style,
         )
@@ -3581,6 +3582,11 @@ Rules:
                         or 0,
                     "travel_expense":
                         contract.travel_expense or 0,
+                    **editor_fields(contract),
+                    **{key: getattr(contract, key, None) for key in (
+                        "travel_type", "travel_paid_by", "hotel_provided", "hotel_name",
+                        "hotel_nights", "per_diem_daily", "per_diem_days",
+                    )},
                     "change_request":
                         change_request,
                 }
@@ -4814,6 +4820,30 @@ Do not add fake ticket information.
         }
 
 
+    def apply_arrangement(db, contract, data, bout):
+        previous = contract.additional_terms or ""
+        try:
+            terms = compose_terms(previous, data)
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from exc
+        allocated = bool(read_terms(terms)[0])
+        was_allocated = bool(read_terms(previous)[0])
+        from .deductions import locked
+        if contract.id and (allocated or was_allocated or terms != previous or "fighter_terms" in data):
+            if locked(db, contract) or _contract_is_signed(db, contract) or str(contract.status).lower() in (
+                "sent", "delivered", "pending_signature", "completed"
+            ):
+                raise HTTPException(409, "Create a new draft before changing a sent or signed agreement.")
+        if allocated or was_allocated:
+            corner = contract.corner
+            if not bout or corner not in ("red", "blue") or getattr(bout, f"{corner}_fighter_id") != contract.fighter_id:
+                raise HTTPException(409, "Fighter assignment changed. Reload the fight card.")
+            if allocated:
+                setattr(bout, f"{corner}_purse", 1.0)
+            contract.gross_purse = getattr(bout, f"{corner}_purse") or 0
+        contract.additional_terms = terms
+
+
     @router.post("/bouts/{bout_id}/contracts/{corner}")
     def generate_bout_contract(
         bout_id: int,
@@ -4895,6 +4925,7 @@ Do not add fake ticket information.
                 BoxingContract.bout_id == bout.id,
                 BoxingContract.fighter_id == fighter.id,
             )
+            .order_by(BoxingContract.id.desc())
             .first()
         )
 
@@ -5062,17 +5093,13 @@ Do not add fake ticket information.
         recorded = recorded_total(db, contract)
         contract.deductions = recorded if recorded is not None else float(data.get("deductions") or 0)
 
+        apply_arrangement(db, contract, data, bout)
         contract.boxer_paid = (
             contract.gross_purse
             + contract.travel_expense
             + contract.per_diem_total
             - contract.deductions
         )
-
-        contract.additional_terms = str(
-            data.get("additional_terms")
-            or ""
-        ).strip()
 
         active_template = (
             _ensure_bout_contract_template(
@@ -5287,6 +5314,12 @@ Do not add fake ticket information.
             * int(contract.per_diem_days or 0)
         )
 
+        apply_arrangement(db, contract, data, db.get(BoxingBout, contract.bout_id))
+        contract.boxer_paid = (
+            (contract.gross_purse or 0) + (contract.travel_expense or 0)
+            + contract.per_diem_total - (contract.deductions or 0)
+        )
+
         db.commit()
         db.refresh(contract)
 
@@ -5294,6 +5327,9 @@ Do not add fake ticket information.
             "ok": True,
             "message": "Contract terms saved.",
             "contract": {
+                **editor_fields(contract),
+                "gross_purse": contract.gross_purse,
+                "boxer_paid": contract.boxer_paid,
                 "id": contract.id,
                 "ticket_commission_percent":
                     contract.ticket_commission_percent or 0,

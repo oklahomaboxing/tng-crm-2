@@ -277,7 +277,7 @@ Boxers will be paid after the final bout of the evening.
 
 <p>
 <b>Additional Terms:</b>
-${safe(contract.additional_terms)}
+${safe(contract.additional_terms).replaceAll("\n", "<br/>")}
 </p>
 
 <p>

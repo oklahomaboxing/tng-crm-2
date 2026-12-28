@@ -402,6 +402,16 @@ export default function EventWorkspace({
   }
 
 
+  function arrangementFields(bout, corner) {
+    const get = (key, fallback = "") =>
+      contractTravelValue(bout.id, corner, key, fallback);
+    return {
+      ticket_allocation: get("ticket_allocation", false),
+      ticket_face_value: get("ticket_face_value"),
+      fighter_terms: get("fighter_terms"),
+    };
+  }
+
   async function saveContractTerms(
     bout,
     corner
@@ -427,6 +437,7 @@ export default function EventWorkspace({
 
     try {
       const payload = {
+        ...arrangementFields(bout, corner),
         ticket_commission_percent:
           contractCommissions[key] ??
           contract.ticket_commission_percent ??
@@ -566,6 +577,7 @@ export default function EventWorkspace({
 
           return {
             ...row,
+            ...(saved.ticket_allocation ? { [corner + "_purse"]: 1 } : {}),
             [contractKey]: {
               ...(row[contractKey] || {}),
               ...saved,
@@ -939,7 +951,7 @@ export default function EventWorkspace({
     try {
       const travelKey = `${bout.id}-${corner}`;
       const travel =
-        contractTravel[travelKey] || {};
+        { ...bout[corner + "_contract"], ...contractTravel[travelKey] };
 
       const response = await fetch(
         `${API}/api/boxing/bouts/${bout.id}/contracts/${corner}`,
@@ -949,6 +961,7 @@ export default function EventWorkspace({
             "Content-Type": "application/json",
           }),
           body: JSON.stringify({
+            ...arrangementFields(bout, corner),
             maximum_weight:
               contractWeights[bout.id] ??
               bout.weight_agreed ??

@@ -10,6 +10,8 @@ import {
   CardContent,
   Chip,
   Collapse,
+  Checkbox,
+  FormControlLabel,
   Divider,
   Grid,
   InputAdornment,
@@ -17,6 +19,62 @@ import {
   TextField,
   Typography,
 } from "@mui/material";
+
+function FighterArrangement({ bout, corner, get, set, save, saving, generate }) {
+  const [open, setOpen] = React.useState(false);
+  const contract = bout[corner + "_contract"];
+  const fighter = bout[corner]?.legal_name || corner + " corner";
+  const read = (key, fallback = "") => get(bout.id, corner, key, fallback);
+  const write = (key, value) => set(bout.id, corner, key, value);
+  const enabled = read("ticket_allocation", false);
+  const value = read("ticket_face_value");
+  const invalidAmount = !/^[0-9]{1,9}(?:[.][0-9]{1,2})?$/.test(value) || Number(value) <= 0;
+  return (
+    <Box>
+      <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+        <ContractDeductions contractId={contract?.id} fighterName={fighter} />
+        <Button variant="outlined" size="small" aria-expanded={open} onClick={() => setOpen(!open)}>
+          Additional terms · {fighter}
+        </Button>
+      </Stack>
+      <Collapse in={open} unmountOnExit>
+        <Stack spacing={1.5} sx={{ mt: 1.5, p: 2, border: 1, borderColor: "divider", borderRadius: 2 }}>
+          <Typography fontWeight={800}>Additional terms · {fighter}</Typography>
+          <FormControlLabel
+            control={<Checkbox checked={enabled} onChange={e => write("ticket_allocation", e.target.checked)} />}
+            label="$1 cash purse plus tickets"
+          />
+          {!enabled && bout[corner + "_contract"]?.ticket_allocation && (
+            <Alert severity="warning">Set the new cash purse in bout details before saving. Removing tickets alone leaves the purse at $1.</Alert>
+          )}
+          {enabled && (
+            <>
+              <TextField required size="small" label="Total face value of tickets ($)"
+                value={value} inputProps={{ inputMode: "decimal" }}
+                onChange={e => write("ticket_face_value", e.target.value)}
+                error={invalidAmount}
+                helperText="Enter the combined value of the allocated tickets, e.g. 500.00"
+              />
+              <Alert severity="info">
+                Saving or generating sets this fighter’s bout purse to $1. The boxer keeps
+                100% of gross proceeds from these tickets. Allocate and settle them separately.
+                The commission below is for other sales. Turning this off requires reviewing the bout purse.
+              </Alert>
+            </>
+          )}
+          <TextField size="small" multiline minRows={2} label="Additional terms for this fighter"
+            placeholder="Ticket quantities, prices, delivery date or other agreed terms"
+            value={read("fighter_terms")} onChange={e => write("fighter_terms", e.target.value)}
+          />
+          <Button variant="contained" disabled={saving || (enabled && invalidAmount)}
+            onClick={() => contract?.id ? save(bout, corner) : generate(bout, corner)}>
+            {contract?.id ? "Save contract terms" : "Generate contract"}
+          </Button>
+        </Stack>
+      </Collapse>
+    </Box>
+  );
+}
 
 export default function EventContractsPage({
   eventId,
@@ -227,7 +285,20 @@ export default function EventContractsPage({
                     </Button>
                   </Stack>
 
-                  <Box sx={{mt:2,mb:2}}><Typography fontWeight={800} sx={{mb:1}}>Fighter deductions</Typography><Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap><ContractDeductions contractId={bout.red_contract?.id} fighterName={bout.red?.legal_name}/><ContractDeductions contractId={bout.blue_contract?.id} fighterName={bout.blue?.legal_name}/></Stack><Typography variant="caption" color="text.secondary">Add blood work, hotel or other charges and view each fighter’s projected payout. Generate a contract first if the button is unavailable.</Typography></Box>
+                  <Box sx={{ my: 2 }}>
+                    <Typography fontWeight={800} sx={{ mb: 1 }}>Fighter deductions and additional terms</Typography>
+                    <Stack spacing={1.5}>
+                      {["red", "blue"].map(corner => (
+                        <FighterArrangement key={corner} bout={bout} corner={corner}
+                          get={contractTravelValue} set={setContractTravelValue}
+                          save={saveContractTerms} generate={generateContract}
+                          saving={Boolean(contractTermsSaving[bout.id + "-" + corner])} />
+                      ))}
+                    </Stack>
+                    <Typography variant="caption" color="text.secondary">
+                      Set terms before generating a contract. Deductions become available after generation.
+                    </Typography>
+                  </Box>
                   <Collapse
                     in={expandedBouts[bout.id] ?? (index === 0)}
                     timeout="auto"
@@ -257,7 +328,8 @@ export default function EventContractsPage({
                         fullWidth
                         type="number"
                         label="Red Corner Purse"
-                        value={bout.red_purse ?? 0}
+                        disabled={contractTravelValue(bout.id, "red", "ticket_allocation", false)}
+                        value={contractTravelValue(bout.id, "red", "ticket_allocation", false) ? 1 : bout.red_purse ?? 0}
                         inputProps={{
                           min: 0,
                           step: 50,
@@ -298,7 +370,8 @@ export default function EventContractsPage({
                         fullWidth
                         type="number"
                         label="Blue Corner Purse"
-                        value={bout.blue_purse ?? 0}
+                        disabled={contractTravelValue(bout.id, "blue", "ticket_allocation", false)}
+                        value={contractTravelValue(bout.id, "blue", "ticket_allocation", false) ? 1 : bout.blue_purse ?? 0}
                         inputProps={{
                           min: 0,
                           step: 50,
