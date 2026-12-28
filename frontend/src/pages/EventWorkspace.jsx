@@ -414,7 +414,8 @@ export default function EventWorkspace({
 
   async function saveContractTerms(
     bout,
-    corner
+    corner,
+    preview = false
   ) {
     const contract =
       corner === "red"
@@ -429,6 +430,12 @@ export default function EventWorkspace({
     }
 
     const key = `${bout.id}-${corner}`;
+
+    const viewer = preview ? window.open("", "_blank") : null;
+    if (viewer) {
+      viewer.opener = null;
+      viewer.document.title = "Saving contract terms…";
+    }
 
     setContractTermsSaving((old) => ({
       ...old,
@@ -529,6 +536,11 @@ export default function EventWorkspace({
       }
 
       const saved = body.contract || {};
+      if ((payload.ticket_allocation && (!saved.ticket_allocation ||
+          Number(saved.ticket_face_value) !== Number(payload.ticket_face_value))) ||
+          (saved.fighter_terms ?? "") !== payload.fighter_terms.trim()) {
+        throw new Error("Could not verify the saved additional terms. Reload and review before sending.");
+      }
 
       setContractCommissions((old) => ({
         ...old,
@@ -594,10 +606,17 @@ export default function EventWorkspace({
         } corner contract terms saved.`
       );
 
-      window.alert(
-        "Contract terms saved successfully."
-      );
+      if (viewer) {
+        try {
+          await openContractFile(contract.id, { viewer });
+        } catch (error) {
+          window.alert("Terms saved. Could not open the PDF. " + error.message);
+        }
+      } else {
+        window.alert(preview ? "Terms saved. Allow popups or select View Contract to see the PDF." : "Contract terms saved successfully.");
+      }
     } catch (error) {
+      viewer?.close();
       window.alert(
         error.message ||
         "Could not save contract terms."

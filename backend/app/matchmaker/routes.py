@@ -636,6 +636,11 @@ def build_official_contract_pdf(
     - eventual commission submission
     """
 
+    commission_label = (
+        "Commission on other tickets" if read_terms(getattr(contract, "additional_terms", ""))[0]
+        else "Ticket Sales Commission"
+    )
+
     def value(obj, name, default=""):
         if obj is None:
             return default
@@ -1027,7 +1032,7 @@ def build_official_contract_pdf(
                     f"{safe(value(contract, 'travel_paid_by', 'N/A'))}<br/>"
                     "<b>Travel Allowance / Reimbursement:</b> "
                     f"${money(value(contract, 'travel_expense'))}<br/>"
-                    "<b>Ticket Sales Commission:</b> "
+                    f"<b>{commission_label}:</b> "
                     f"{value(contract, 'ticket_commission_percent') or 0}%<br/>"
                     "<b>Hotel Provided:</b> "
                     f"{safe(value(contract, 'hotel_provided', 'No'))}<br/>"
@@ -1065,15 +1070,17 @@ def build_official_contract_pdf(
     story.append(travel_table)
     story.append(Spacer(1, 3))
 
-    story.append(
-        Paragraph(
-            (
-                "<b>Additional Terms:</b> "
-                + safe(value(contract, "additional_terms")).replace("\n", "<br/>")
-            ),
-            body_style,
-        )
+    terms = text_value(contract, "additional_terms")
+    terms_style = ParagraphStyle(
+        "ContractAdditionalTerms", parent=body_style,
+        borderWidth=0.6, borderColor=colors.black, borderPadding=5,
+        leftIndent=12, rightIndent=12, spaceBefore=7, spaceAfter=9,
     )
+    story.append(Paragraph(
+        "<b>Additional Terms</b><br/>"
+        + (safe(terms).replace("\n", "<br/>") if terms else "______________________________"),
+        terms_style,
+    ))
 
     story.append(
         Paragraph(
@@ -5134,6 +5141,7 @@ Do not add fake ticket information.
 
         from .deductions import pdf_deductions
         return {
+            **editor_fields(contract),
             "deduction_summary": pdf_deductions(db, contract),
             "id": contract.id,
             "bout_id": contract.bout_id,
@@ -5327,6 +5335,7 @@ Do not add fake ticket information.
             "ok": True,
             "message": "Contract terms saved.",
             "contract": {
+                "additional_terms": contract.additional_terms,
                 **editor_fields(contract),
                 "gross_purse": contract.gross_purse,
                 "boxer_paid": contract.boxer_paid,

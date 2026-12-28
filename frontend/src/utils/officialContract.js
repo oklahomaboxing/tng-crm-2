@@ -246,7 +246,7 @@ Boxers will be paid after the final bout of the evening.
   </div>
 
   <div>
-    <b>Ticket Sales Commission:</b>
+    <b>${contract.ticket_allocation ? "Commission on other tickets" : "Ticket Sales Commission"}:</b>
     ${safe(contract.ticket_commission_percent || 0)}%
   </div>
 
@@ -275,10 +275,10 @@ Boxers will be paid after the final bout of the evening.
   </div>
 </div>
 
-<p>
-<b>Additional Terms:</b>
-${safe(contract.additional_terms).replaceAll("\n", "<br/>")}
-</p>
+<section style="border:1px solid #111;padding:6px;margin:6px 0;overflow-wrap:anywhere;break-inside:avoid">
+  <b>Additional Terms</b>
+  <div style="margin-top:4px;white-space:pre-wrap">${safe(contract.additional_terms) || "______________________________"}</div>
+</section>
 
 <p>
 Boxer hereby releases the Promoter, sponsors, and the State of Oklahoma,

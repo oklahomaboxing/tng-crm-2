@@ -1,9 +1,9 @@
 import { API, authHeaders } from '../services/api';
 
 // Both workspaces use the same viewer. Signature evidence is a separate artifact.
-export async function openContractFile(contractId, { signed = false, download = false, record = false } = {}) {
+export async function openContractFile(contractId, { signed = false, download = false, record = false, viewer = null } = {}) {
   if (!contractId) throw new Error('Choose a contract first.');
-  const popup = download ? null : window.open('', '_blank');
+  const popup = download ? null : viewer || window.open('', '_blank');
   if (!download && !popup) throw new Error('Please allow popups for TNGOS to view the contract.');
   if (popup) {popup.opener = null;popup.document?.write('<p style="font-family:Arial;padding:24px">Loading contract document…</p>');}
   try {

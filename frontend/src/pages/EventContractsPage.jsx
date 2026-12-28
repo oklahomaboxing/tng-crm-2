@@ -67,8 +67,8 @@ function FighterArrangement({ bout, corner, get, set, save, saving, generate }) 
             value={read("fighter_terms")} onChange={e => write("fighter_terms", e.target.value)}
           />
           <Button variant="contained" disabled={saving || (enabled && invalidAmount)}
-            onClick={() => contract?.id ? save(bout, corner) : generate(bout, corner)}>
-            {contract?.id ? "Save contract terms" : "Generate contract"}
+            onClick={() => contract?.id ? save(bout, corner, true) : generate(bout, corner)}>
+            {contract?.id ? "Save and view contract" : "Generate contract"}
           </Button>
         </Stack>
       </Collapse>
