@@ -105,3 +105,43 @@ class SlotTests(unittest.TestCase):
             self.assertIn("hotel $" + amount, contract["additional_terms"])
             self.assertEqual(contract["per_diem_total"], 60)
             self.assertEqual(contract["additional_terms"].count("Slot expenses"), 1)
+
+    @patch("app.matchmaker.slot_quote.email_configured", return_value=True)
+    @patch("app.matchmaker.slot_quote.send_email", return_value={"id": "test"})
+    def test_manager_email(self, send, configured):
+        from base64 import b64decode
+        from uuid import uuid4
+
+        self.contract("draft")
+        bout = self.db.get(BoxingBout, self.c.bout_id)
+        path = f"/api/boxing/bouts/{bout.id}/slot-quote"
+        red = dict(fighter_id=bout.red_fighter_id, purse=100000, hotel=0, travel=0,
+                   per_diem=0, medicals=0, other=0)
+        form = dict(enabled=True, version=0, red=red, blue=dict(red, fighter_id=bout.blue_fighter_id),
+                    manager="Example Manager", manager_email="invalid")
+        def save():
+            return self.client.put(path, headers=self.headers(), json=form)
+        self.assertEqual(save().status_code, 422)
+        form["manager_email"] = "manager@example.com"
+        saved = save()
+        self.assertEqual(saved.status_code, 200, saved.text)
+        version = saved.json()["version"]
+        body = dict(recipient="wrong@example.com", version=version, request_id=str(uuid4()))
+        def email():
+            return self.client.post(path+"/email", headers=self.headers(), json=body)
+        self.assertEqual(email().status_code, 409)
+        body["recipient"] = form["manager_email"]
+        self.assertIn(self.client.post(path+"/email",json=body).status_code, (401,403))
+        pdf = self.client.get(path+".pdf?version="+str(version), headers=self.headers())
+        send.assert_not_called()
+        res = email()
+        self.assertEqual(res.status_code, 200, res.text)
+        send.assert_called_once()
+        payload = send.call_args.args[0]
+        self.assertEqual(payload["to"], ["manager@example.com"])
+        self.assertIn("$2,300.00", payload["text"])
+        self.assertEqual(b64decode(payload["attachments"][0]["content"]), pdf.content)
+        form.update(version=version, manager_email="second@example.com")
+        self.assertEqual(save().json()["updates"], {})
+        self.assertEqual(email().status_code, 409)
+        send.assert_called_once()

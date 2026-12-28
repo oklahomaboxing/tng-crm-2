@@ -12,7 +12,7 @@ const cents = raw => {
 
 function initial(bout) {
   const quote = bout.slot_quote;
-  const form = { manager: quote?.manager || "", enabled: quote?.enabled || false };
+  const form = { manager: quote?.manager || "", manager_email: quote?.manager_email || "", enabled: quote?.enabled || false };
   for (const c of corners) {
     const contract = bout[c + "_contract"];
     const defaults = {
@@ -36,7 +36,7 @@ export default function SlotQuote({ bout, setData, setContractTravelValue }) {
   const form = draft || initial(bout);
   const version = bout.slot_quote?.version || 0;
   const totals = {};
-  const payload = { manager: form.manager, enabled: form.enabled, version: draft?.version ?? version };
+  const payload = { manager: form.manager.trim(), manager_email: form.manager_email.trim(), enabled: form.enabled, version: draft?.version ?? version };
   for (const c of corners) {
     payload[c] = { fighter_id: Number(bout[c + "_fighter_id"] ?? bout[c]?.id ?? bout[c + "_contract"]?.fighter_id) };
     totals[c] = 0;
@@ -51,7 +51,13 @@ export default function SlotQuote({ bout, setData, setContractTravelValue }) {
     setDraft({ version, ...form, ...change });
     setMessage(null);
   }
-  async function save(download) {
+  const emailValid = /^[^\s@,;]+@[^\s@,;]+[.][^\s@,;]+$/.test(payload.manager_email);
+  async function save(download, email = false) {
+    if (email && !window.confirm(
+      (draft ? "Save this quote and " : "") + "Send the " + usd(total) +
+      " slot PDF for " + bout.red?.legal_name + " vs. " + bout.blue?.legal_name +
+      " to " + payload.manager + " <" + payload.manager_email + ">?"
+    )) return;
     setBusy(true);
     setMessage(null);
     const path = API + "/api/boxing/bouts/" + bout.id + "/slot-quote";
@@ -62,7 +68,7 @@ export default function SlotQuote({ bout, setData, setContractTravelValue }) {
       }
       const notices = [];
       let saved = bout.slot_quote;
-      if (draft || !version || !download) {
+      if (draft || !version || (!download && !email)) {
         const result = await fetch(path, {
           method: "PUT",
           headers: { ...authHeaders(), "Content-Type": "application/json" },
@@ -98,6 +104,19 @@ export default function SlotQuote({ bout, setData, setContractTravelValue }) {
         if (quote.enabled && !saved.updates) notices.push("Contract sync unavailable. Save again after the server update.");
         setData(old => ({ ...old, bouts: old.bouts.map(row => row.id === bout.id ? { ...row, ...patch } : row) }));
         setDraft(null);
+      }
+      if (email) {
+        if (!saved.manager_email || saved.manager_email.toLowerCase() !== payload.manager_email.toLowerCase())
+          throw new Error("Check the saved manager email before sending.");
+        const response = await fetch(path + "/email", {
+          method: "POST",
+          headers: { ...authHeaders(), "Content-Type": "application/json" },
+          body: JSON.stringify({ version: saved.version, recipient: saved.manager_email, request_id: crypto.randomUUID() })
+        });
+        const receipt = await response.json().catch(() => ({}));
+        if (!response.ok || !receipt.recipient) throw new Error(typeof receipt.detail === "string"
+          ? receipt.detail : "Email was not confirmed. Check sent mail before retrying.");
+        notices.push("Email accepted for delivery to " + receipt.recipient + ".");
       }
       if (download) {
         const pdf = await fetch(path + ".pdf?version=" + saved.version, { headers: authHeaders(), cache: "no-store" });
@@ -136,8 +155,13 @@ export default function SlotQuote({ bout, setData, setContractTravelValue }) {
       {bout.slot_quote?.changed && <Alert severity="warning">New matchup. Review both corners and save a fresh quote.</Alert>}
       {form.enabled && expanded && <Stack spacing={1.5}>
         <Typography variant="body2">Saving updates both editable contracts. Purse, travel and per diem affect cash pay. A positive hotel cost marks lodging as provided. Hotel, medicals and other expenses appear under Additional Terms. Sent and signed contracts stay unchanged.</Typography>
-        <TextField disabled={busy} label="Prepared for (manager)" size="small" value={form.manager} slotProps={{ htmlInput: { maxLength: 70 } }}
+        <TextField disabled={busy} label="Manager name" size="small" value={form.manager} slotProps={{ htmlInput: { maxLength: 70 } }}
           onChange={e => edit({ manager: e.target.value })} />
+        <TextField disabled={busy} label="Manager email" type="email" size="small"
+          value={form.manager_email} slotProps={{ htmlInput: { maxLength: 254 } }}
+          error={Boolean(payload.manager_email && !emailValid)}
+          helperText={payload.manager_email && !emailValid ? "Enter one valid email address." : "Enter a name and email to send the itemized PDF."}
+          onChange={e => edit({ manager_email: e.target.value })} />
         <Box sx={{ display: "grid", gridTemplateColumns: "minmax(62px,0.75fr) repeat(2,minmax(0,1fr))", gap: 1, alignItems: "center" }}>
           <Typography fontWeight={700}>USD</Typography>
           {corners.map(c => <Box key={c} sx={{ overflowWrap: "anywhere" }}>
@@ -160,6 +184,8 @@ export default function SlotQuote({ bout, setData, setContractTravelValue }) {
         <Stack direction="row" flexWrap="wrap" gap={1}>
           <Button disabled={busy || !valid} onClick={() => save(false)}>Save & update contracts</Button>
           <Button variant="contained" disabled={busy || !valid} onClick={() => save(true)}>{draft ? "Save & download manager PDF" : "Download manager PDF"}</Button>
+          <Button variant="outlined" disabled={busy || !valid || !payload.manager || !emailValid}
+            onClick={() => save(false, true)}>{draft ? "Save & email manager PDF" : "Email manager PDF"}</Button>
         </Stack>
       </Stack>}
       {message && <Alert severity={message.severity}>{message.text}</Alert>}

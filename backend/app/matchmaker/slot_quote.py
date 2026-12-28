@@ -2,6 +2,11 @@
 from datetime import datetime, timezone
 from io import BytesIO
 import json
+import os
+from base64 import b64encode
+from email_validator import validate_email, EmailNotValidError
+from pydantic import field_validator, UUID4
+from app.mail.delivery import email_configured, send_email
 
 from fastapi import HTTPException
 from pydantic import BaseModel, ConfigDict, Field
@@ -44,8 +49,26 @@ class QuoteInput(BaseModel):
     enabled: bool
     version: int = Field(ge=0)
     manager: str = Field(max_length=70, default="")
+    manager_email: str = Field(max_length=254, default="")
     red: Corner
     blue: Corner
+
+
+    @field_validator("manager_email")
+    @classmethod
+    def clean_address(cls, value):
+        if not value:
+            return ""
+        try:
+            return validate_email(value, check_deliverability=False, allow_smtputf8=False).normalized
+        except EmailNotValidError as exc:
+            raise ValueError("Enter a single valid manager email address.") from exc
+
+
+class EmailQuote(BaseModel):
+    version: int = Field(gt=0)
+    recipient: str = Field(min_length=1, max_length=254)
+    request_id: UUID4
 
 
 def matches(data, bout):
@@ -129,7 +152,12 @@ def save_quote(db, bout_id, form):
     row = db.get(SlotQuote, bout_id)
     if not matches(data, bout) or form.version != (row.version if row else 0):
         raise HTTPException(409, "The bout or quote changed. Refresh before saving.")
-    updates = sync_corners(db, bout, data) if form.enabled else {}
+    previous = json.loads(row.payload) if row else {}
+    if "manager_email" not in form.model_fields_set and previous and matches(previous, bout):
+        data["manager_email"] = previous.get("manager_email", "")
+    contact_only = (previous.get("enabled") and all(previous[c] == data[c] for c in CORNERS)
+                    and any(previous.get(k, "") != data[k] for k in ("manager", "manager_email")))
+    updates = sync_corners(db, bout, data) if form.enabled and not contact_only else {}
     if not row:
         row = SlotQuote(bout_id=bout_id)
         db.add(row)
@@ -145,7 +173,7 @@ def save_quote(db, bout_id, form):
     return {**data, "version": version, "updates": updates}
 
 
-def quote_pdf(db, bout_id, version):
+def current_quote(db, bout_id, version):
     bout = db.get(BoxingBout, bout_id)
     row = db.get(SlotQuote, bout_id)
     if not row or not bout or not bout.event:
@@ -153,12 +181,49 @@ def quote_pdf(db, bout_id, version):
     quote = workspace_quote(row, bout)
     if not quote["enabled"] or row.version != version:
         raise HTTPException(409, "Refresh and confirm the current slot quote.")
-    return render_quote(bout, quote)
+    return bout, quote
+
+
+def quote_pdf(db, bout_id, version):
+    return render_quote(*current_quote(db, bout_id, version))
+
+
+def email_quote(db, bout_id, form):
+    bout, quote = current_quote(db, bout_id, form.version)
+    address = quote.get("manager_email")
+    if not address or not quote.get("manager"):
+        raise HTTPException(400, "Save a manager name and email before sending.")
+    if address != form.recipient:
+        raise HTTPException(409, "Manager email changed. Review the saved recipient.")
+    if not email_configured():
+        raise HTTPException(503, "Email is not configured. Connect a mailbox or download the PDF.")
+    total = FEE + sum(quote[c][k] for c in CORNERS for k in LINES)
+    event = " ".join(bout.event.name.split())
+    payload = {
+        "from": os.getenv("RESEND_FROM_EMAIL", "TNG Boxing <marketing@tngboxinggym.com>"),
+        "to": [address],
+        "subject": f"TNG Boxing | Slot bout estimate for {event}",
+        "text": (f"Hello {quote['manager']},\n\n"
+                 f"Attached is the slot estimate for {bout.red_fighter.legal_name} vs. "
+                 f"{bout.blue_fighter.legal_name} at {event}. "
+                 f"The estimated total is ${total/100:,.2f}, including both corners and "
+                 f"one ${FEE/100:,.2f} promoter fee.\n\n"
+                 "Please reply with any questions about the breakdown.\n\nTNG Boxing"),
+        "attachments": [{"filename": f"TNG-Slot-Bout-{bout_id}-v{form.version}.pdf",
+                         "content": b64encode(render_quote(bout, quote)).decode("ascii")}],
+    }
+    try:
+        result = send_email(payload, options={"idempotency_key": f"slot-{bout_id}-{form.version}-{form.request_id}"})
+        if not result or not result.get("id"):
+            raise ValueError("No provider confirmation")
+    except Exception as exc:
+        raise HTTPException(502, "Email submission was not confirmed. Check sent mail before retrying.") from exc
+    return {"recipient": address, "version": form.version}
 
 
 def render_quote(bout, quote):
     out = BytesIO()
-    pdf = Canvas(out, pagesize=(612, 792))
+    pdf = Canvas(out, pagesize=(612, 792), invariant=1)
     pdf.setTitle("TNG Boxing | Slot bout estimate")
     ink, muted, gray = "#142237", "#506175", "#EEF3F7"
 

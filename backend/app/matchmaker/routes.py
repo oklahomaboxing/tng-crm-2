@@ -1,4 +1,4 @@
-from .slot_quote import QuoteInput, SlotQuote, apply_new_contract_quote, quote_pdf, save_quote, workspace_quote
+from .slot_quote import EmailQuote, email_quote, QuoteInput, SlotQuote, apply_new_contract_quote, quote_pdf, save_quote, workspace_quote
 from .ticket_terms import SLOT_LINE, compose_terms, editor_fields, read_terms
 from app.mail.delivery import send_email, email_configured
 import resend
@@ -3346,6 +3346,12 @@ Rules:
                        user=Depends(current_user_dependency)):
         require_staff(user)
         return save_quote(db, bout_id, data)
+
+    @router.post("/bouts/{bout_id}/slot-quote/email")
+    def send_manager_quote(bout_id: int, data: EmailQuote, db: Session = Depends(get_db),
+                           user=Depends(current_user_dependency)):
+        require_staff(user)
+        return email_quote(db, bout_id, data)
 
     @router.get("/bouts/{bout_id}/slot-quote.pdf")
     def get_slot_pdf(bout_id: int, version: int, db: Session = Depends(get_db),
