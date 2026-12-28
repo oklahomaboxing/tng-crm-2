@@ -64,7 +64,8 @@ export default function SlotQuote({ bout, setData, setContractTravelValue }) {
       let saved = bout.slot_quote;
       if (draft || !version || !download) {
         const result = await fetch(path, {
-          method: "PUT", headers: authHeaders({ "Content-Type": "application/json" }),
+          method: "PUT",
+          headers: { ...authHeaders(), "Content-Type": "application/json" },
           body: JSON.stringify(payload)
         });
         saved = await result.json().catch(() => ({}));
